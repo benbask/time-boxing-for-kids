@@ -1566,6 +1566,45 @@ a.btn {
   overflow-wrap: anywhere;
 }
 
+/* PWA install card */
+.pwa-status {
+  margin-top: 12px;
+  font-size: 0.86rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.pwa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pwa-actions[hidden],
+.pwa-actions .btn[hidden],
+#pwaHint[hidden] {
+  display: none;
+}
+
+.pwa-actions .btn {
+  min-height: 44px;
+}
+
+#pwaCard[data-offline="ready"] .pwa-status {
+  color: var(--text);
+}
+
+#pwaCard[data-update="true"] .pwa-status {
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+#pwaCard .field-hint {
+  margin-top: 10px;
+  line-height: 1.45;
+}
+
 .sync-status[data-state="syncing"] { color: var(--primary-strong); }
 .sync-status[data-state="ok"] { color: var(--text); }
 .sync-status[data-state="error"] { color: var(--danger); }

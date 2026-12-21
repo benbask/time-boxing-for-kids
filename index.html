@@ -6,7 +6,14 @@
   <title>Time Boxing for Kids</title>
   <meta name="description" content="Jadwal keluarga sederhana dalam satu garis waktu visual. Tanpa login, data tersimpan di browser dan sinkron opsional antarperangkat.">
   <meta name="theme-color" content="#1f9d8f">
+  <!-- PWA: installable di Android/desktop, mode standalone, dan app shell offline. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Time Boxing">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
   <!-- Asset URLs follow ?v= from the page URL, so a versioned link bypasses the
        10-minute cache on GitHub Pages without renaming any file. -->
   <script>
@@ -22,11 +29,13 @@
       // version to every module, not just to the app.js entry point.
       if (v) {
         var modules = [
-          'app.js', 'calendar.js', 'conflicts.js', 'data-transfer.js',
-          'event-editor.js', 'event-interactions.js', 'layout-engine.js',
-          'navigation.js', 'periods.js', 'profiles.js', 'state.js',
-          'storage.js', 'supabase-sync.js', 'sync-config.js', 'themes.js',
-          'ui.js', 'utils.js', 'week-drag.js', 'zoom-gesture.js',
+          'app.js', 'calendar.js', 'city-data.js', 'conflicts.js',
+          'data-transfer.js', 'event-editor.js', 'event-interactions.js',
+          'layout-engine.js', 'navigation.js', 'periods.js',
+          'prayer-times.js', 'profiles.js', 'pwa.js', 'state.js',
+          'storage.js', 'supabase-sync.js', 'swipe-navigation.js',
+          'sync-config.js', 'themes.js', 'ui.js', 'utils.js',
+          'week-drag.js', 'zoom-gesture.js',
           'vendor/qr-scanner/qr-scanner.min.js',
           'vendor/qr-scanner/qr-scanner-worker.min.js',
           'vendor/qrcode-generator/qrcode.mjs',
@@ -255,10 +264,22 @@
           <p id="syncMessage" class="data-status" role="alert" hidden></p>
         </div>
 
+        <div class="card" id="pwaCard" data-standalone="false" data-installable="false"
+          data-installed="false" data-update="false" data-offline="pending">
+          <h3 class="card-title">Pasang aplikasi <span class="optional-tag">PWA</span></h3>
+          <p class="card-sub">Buka Time Boxing for Kids seperti aplikasi biasa dari layar utama, tetap jalan saat offline, dan data tetap tersimpan di perangkat ini.</p>
+          <p id="pwaStatus" class="pwa-status" role="status">Memeriksa ketersediaan pemasangan dan mode offline…</p>
+          <div id="pwaActions" class="pwa-actions" hidden>
+            <button type="button" class="btn btn-primary btn-sm" id="pwaInstall" hidden>Pasang aplikasi</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pwaReload" hidden>Muat ulang</button>
+          </div>
+          <p id="pwaHint" class="field-hint" hidden></p>
+        </div>
+
         <div class="card">
           <h3 class="card-title">Tentang</h3>
           <p class="card-sub">
-            Time Boxing for Kids versi 0.6.0 (Fase 6). Aplikasi statis dengan penyimpanan lokal; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual).
+            Time Boxing for Kids versi 0.7.0 (Fase 7). Aplikasi statis dengan penyimpanan lokal yang bisa dipasang sebagai PWA dan dipakai offline; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual).
           </p>
         </div>
       </section>

@@ -6,10 +6,11 @@ berwarna sesuai profil, dan kegiatan bersama hanya tampil satu kali.
 
 Tanpa login. Data tersimpan di LocalStorage perangkat; ekspor/impor JSON untuk
 cadangan, dan sinkron antarperangkat opsional lewat **Kode Sinkron** (10 karakter,
-QR, atau link undangan) tanpa akun.
+QR, atau link undangan) tanpa akun. Aplikasi juga bisa **dipasang (PWA)** dari
+browser dan tetap berjalan offline setelah kunjungan pertama.
 
-**Status saat ini: Fase 1–6 selesai dan sudah live; Fase 7 (finalisasi) berjalan —
-pengujian pada perangkat Android fisik belum dilakukan.**
+**Status saat ini: Fase 1–7 (termasuk PWA) selesai dan sudah live; pengujian
+pada perangkat Android fisik belum dilakukan.**
 
 **Coba sekarang:** <https://benbask.github.io/time-boxing-for-kids/>
 
@@ -208,6 +209,45 @@ akun, tidak ada login Google, dan tidak perlu kartu kredit.
   `quran-poems/supabase/migrations/`. Frontend hanya memuat URL project dan
   publishable key di `js/sync-config.js` (tanpa secret).
 
+## Fitur PWA (pasang aplikasi & offline)
+
+Aplikasi bisa dipasang sebagai PWA di Chrome Android, Chrome/Edge desktop, dan
+ditambahkan ke Layar Utama di Safari iOS. Setelah kunjungan pertama berhasil,
+app shell tersimpan di cache perangkat sehingga aplikasi tetap bisa dibuka dan
+dipakai saat tidak ada internet.
+
+- **Manifest** (`manifest.webmanifest`, path relatif terhadap root aplikasi):
+  nama, `start_url`/`scope` `./` (di produksi mengarah ke
+  `/time-boxing-for-kids/`), `display: standalone`, warna tema `#1f9d8f`, serta
+  ikon PNG 192×192 dan 512×512 untuk `any` dan `maskable` di `assets/icons/`.
+  Ikon `apple-touch-icon.png` 180×180 dipakai iOS.
+- **Service worker** (`sw.js`, scope root aplikasi): saat install, seluruh app
+  shell (HTML, CSS, modul JS, vendor QR, manifest, ikon, `data/cities.json`)
+  di-precache dalam cache `tbk-shell-<versi>`; cache versi lama dihapus saat
+  aktivasi. Semua request `GET` same-origin memakai strategi **network-first**:
+  saat online browser selalu mengambil berkas terbaru, saat offline otomatis
+  memakai cache. URL ber-`?v=` disimpan dengan kunci tanpa query agar tidak
+  menggandakan entri; navigasi offline ke `./`, `./?v=…`, atau `./?join=…`
+  semuanya dilayani `index.html` dari cache.
+- **Tidak menyentuh backend**: request lintas-origin (mis. REST/RPC Supabase),
+  non-`GET`, dan request ber-`Range` tidak diintersep; respons API tidak pernah
+  masuk cache. Sinkron tetap butuh internet dan datanya tetap di LocalStorage.
+- **Kartu "Pasang aplikasi"** di Pengaturan: menangkap `beforeinstallprompt`
+  (Chromium) dan menampilkan tombol **Pasang aplikasi** (target sentuh 44 px)
+  yang memanggil prompt asli browser. Bila browser tidak menyediakan prompt
+  (mis. Safari iOS), kartu menampilkan petunjuk manual (Bagikan → Tambahkan ke
+  Layar Utama). Dalam mode `standalone` kartu menyatakan aplikasi sudah
+  terpasang tanpa menampilkan tombol pemasangan.
+- **Pembaruan**: service worker baru mengambil alih (`skipWaiting` +
+  `clients.claim`); halaman lama menampilkan status "Versi baru tersedia" dan
+  tombol **Muat ulang** (toast juga muncul). Setelah dimuat ulang, HTML dan
+  aset terbaru dilayani dan cache lama sudah dihapus.
+- **Batas**: kunjungan pertama tetap butuh internet; mode offline hanya untuk
+  app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
+  Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
+- **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` bila daftar app shell
+  berubah; halaman memakai versi 0.7.0 (Fase 7).
+
 ## Panel atas yang ringkas
 
 Panel di atas kanvas dibuat seringkas mungkin agar timeline dapat ruang:
@@ -245,7 +285,7 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan & pinch zoom selesai; special day dan preset rentang waktu menyusul |
 | 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
 | 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
-| 7 | Uji perangkat Android fisik, performance, finalisasi dokumentasi | Berjalan (deploy GitHub Pages sudah aktif) |
+| 7 | PWA (manifest, service worker offline, kartu pasang aplikasi); uji perangkat Android fisik, performance | PWA **selesai**; uji Android fisik belum |
 
 Tampilan Bulan menampilkan grid 6 minggu (Sen–Min) dengan jumlah kegiatan,
 titik warna profil, penanda hari ini/terpilih, dan ikon hari khusus. Ketuk
@@ -273,12 +313,18 @@ sebuah tanggal untuk membuka tampilan hari; tombol ‹/› melompat per bulan.
   tombstone) dikirim ke Supabase project `quran-poems` lewat HTTPS; server hanya
   menyimpan hash SHA-256 kode, bukan kodenya. Tanpa kode sinkron, tidak ada data
   yang dikirim ke server.
+- **Cache PWA** hanya berisi berkas app shell (HTML/CSS/JS/ikon/`cities.json`) di
+  Cache Storage `tbk-shell-*`; data keluarga tetap di LocalStorage dan tidak
+  disalin ke cache service worker. Menghapus data situs di browser juga
+  menghapus cache offline tersebut.
 
 ## Struktur proyek
 
 ```
 time-boxing-for-kids/
-  index.html
+  index.html              # shell + meta PWA + link manifest
+  manifest.webmanifest    # manifest PWA (start_url/scope relatif, ikon)
+  sw.js                   # service worker: precache app shell + network-first
   README.md
   SPEC.md                 # spesifikasi lengkap + catatan implementasi
   css/
@@ -301,6 +347,7 @@ time-boxing-for-kids/
     themes.js             # registry tema
     ui.js                 # toast + dialog konfirmasi
     utils.js              # tanggal/waktu/warna (tanpa konversi zona waktu)
+    pwa.js                # registrasi service worker + kartu "Pasang aplikasi"
     event-editor.js       # dialog ringan edit kegiatan (Fase 2)
     event-interactions.js # gesture create/move/resize (Fase 2)
     swipe-navigation.js   # swipe pindah hari/minggu + preview (Fase 4)
@@ -318,6 +365,11 @@ time-boxing-for-kids/
     prayer-calculation/   # disiapkan untuk ekspansi Fase 5
   assets/
     favicon.svg
+    icons/
+      icon.svg, icon-maskable.svg            # sumber vektor ikon
+      icon-192.png, icon-512.png             # ikon PWA "any"
+      icon-maskable-192.png, icon-maskable-512.png  # ikon PWA "maskable" (full-bleed)
+      apple-touch-icon.png                   # ikon 180×180 untuk iOS
 ```
 
 ## Laporan pengujian Fase 1
@@ -519,6 +571,30 @@ Chrome headless kamera memakai video QR palsu dan share sheet distub).
   (MIT, turunan data Kepmendagri/BIG), disimpan statis di `data/cities.json`.
 - Pengujian pada Android Chrome fisik, tablet, dan stylus belum dilakukan.
 
+## Laporan pengujian PWA (pasang aplikasi & offline)
+
+Diuji otomatis pada Chrome headless (viewport 500×900 @2, emulasi mobile) dengan
+server statis lokal `127.0.0.1:4201` (dan salinan repo terpisah di port lain
+untuk skenario pembaruan). Offline diuji dengan **mematikan server statis**,
+bukan sekadar throttle jaringan.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 138 | Manifest via CDP: termuat tanpa error, `start_url`/`scope` `./`, `display: standalone`, 4 ikon PNG (192/512 `any` + `maskable`); `Page.getInstallabilityErrors` kosong; ikon `apple-touch-icon` 180×180 & seluruh ikon 200 | Lulus |
+| 139 | Service worker aktif di scope root dan mengontrol halaman; cache `tbk-shell-v0.7.0-1` berisi 39 entri app shell same-origin (index, manifest, CSS, modul JS, vendor QR, `cities.json`, ikon); tidak ada URL Supabase/API di cache | Lulus |
+| 140 | Semua request JS/CSS/JSON halaman memakai `?v=` dari URL halaman (import map 26 modul, termasuk `pwa.js`, `city-data.js`, `prayer-times.js`, `swipe-navigation.js`, dan vendor); link manifest & apple-touch benar | Lulus |
+| 141 | `beforeinstallprompt` alami muncul (installability lolos); kartu Pengaturan menampilkan tombol "Pasang aplikasi" 44 px; klik nyata memanggil `prompt()`, pilihan accepted → tombol hilang, status terpasang, toast "Aplikasi dipasang…" | Lulus |
+| 142 | Offline nyata (server dimatikan): navigasi ke `start_url` `./` tetap memuat aplikasi dari cache SW; 5 profil/7 kegiatan LocalStorage utuh; pindah ke kalender offline merender 7 blok; footer terlihat; tanpa overflow 500 px | Lulus |
+| 143 | Offline: navigasi ke `./?v=testpwa` tetap dilayani app shell; request same-origin yang tidak tersimpan mendapat 504 dari SW; fetch lintas-origin gagal sebagai error jaringan biasa (tidak dilayani cache SW) | Lulus |
+| 144 | Server dinyalakan lagi → reload online memuat halaman segar, data utuh, cache `tbk-shell-v0.7.0-1`, tanpa exception console | Lulus |
+| 145 | Pembaruan (salinan repo, `CACHE_VERSION` → `v0.7.0-2` + penanda di index): `registration.update()` memicu status "Versi baru tersedia", tombol "Muat ulang" 44 px (tombol pasang disembunyikan), toast; cache baru terpasang | Lulus |
+| 146 | Klik "Muat ulang": halaman memuat index v2 (penanda ada), cache lama dihapus (hanya `v0.7.0-2`), status pembaruan hilang | Lulus |
+| 147 | Mode `standalone` (stub `matchMedia`): kartu melaporkan sudah terpasang, tanpa tombol pasang; UA iPhone tanpa `beforeinstallprompt` menampilkan petunjuk "Tambahkan ke Layar Utama"; tanpa overflow 500 px | Lulus |
+
+**Belum diuji:** pemasangan PWA nyata (iklan install Android Chrome, ikon di
+layar utama, mode standalone) pada perangkat Android/iOS fisik — verifikasi saat
+ini memakai Chrome headless dan emulasi.
+
 ## Deployment GitHub Pages
 
 Repositori: `time-boxing-for-kids`, URL target:
@@ -556,6 +632,13 @@ mengganti nama file, buka URL dengan parameter `?v=` unik, misalnya
 disalin ke semua URL CSS, entry `app.js`, dan seluruh modul lewat import map,
 jadi halaman dan asetnya benar-benar dimuat ulang. Tanpa `?v=`, aplikasi memakai
 path aset biasa seperti sebelumnya.
+
+PWA dilayani dari root repo yang sama (`manifest.webmanifest`, `sw.js`,
+`assets/icons/`) sehingga di GitHub Pages `start_url`/`scope` `./` otomatis
+menjadi `/time-boxing-for-kids/`. Service worker memakai network-first untuk
+same-origin, jadi perubahan di branch `main` langsung terpakai saat perangkat
+online. Bila daftar `APP_SHELL` di `sw.js` berubah, naikkan `CACHE_VERSION` agar
+pengguna lama melihat tombol "Muat ulang" dan cache lama dibersihkan.
 
 ## Catatan pengembangan
 

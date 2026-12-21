@@ -25,6 +25,7 @@ import {
 import { getData, initState, subscribe, update } from './state.js';
 import { getStorageStats } from './storage.js';
 import { initSupabaseSync } from './supabase-sync.js';
+import { initPwa } from './pwa.js';
 import { THEMES, applyTheme } from './themes.js';
 import {
   calculatePrayerTimes,
@@ -784,6 +785,7 @@ function init() {
   startClock();
   initDataTransfer();
   initSupabaseSync();
+  initPwa();
 }
 
 init();

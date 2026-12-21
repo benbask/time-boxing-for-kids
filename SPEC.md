@@ -481,6 +481,8 @@ Test on Android Chrome.
 time-boxing-for-kids/
 
   index.html
+  manifest.webmanifest      # PWA manifest (start_url/scope ./, 4 ikon PNG)
+  sw.js                     # service worker (precache app shell, network-first)
   README.md
   SPEC.md
 
@@ -492,6 +494,7 @@ time-boxing-for-kids/
 
   js/
     app.js
+    pwa.js                  # registrasi SW + kartu "Pasang aplikasi"
     state.js
     storage.js
     profiles.js
@@ -508,6 +511,14 @@ time-boxing-for-kids/
 
   lib/
     prayer-calculation/
+
+  data/
+    cities.json             # 514 kab/kota (dimuat lazily, ikut cache app shell)
+
+  assets/
+    favicon.svg
+    icons/                  # icon-192/512.png, icon-maskable-192/512.png,
+                            # apple-touch-icon.png, sumber SVG
 
 The structure may be adjusted if necessary, but maintain clear module separation.
 
@@ -572,6 +583,7 @@ Build incrementally.
 - Responsive optimization.
 - Android testing.
 - Performance testing.
+- Installable PWA (manifest, icons, service worker, offline app shell, install UI).
 - README documentation.
 - GitHub Pages deployment.
 
@@ -601,6 +613,8 @@ Do not proceed to the next phase until the current phase passes its acceptance t
 20. Application deploys successfully to GitHub Pages.
 21. No backend, login, or online database is required (phase 6 adds optional
     account-less sync via a short Kode Sinkron; all other features remain local).
+22. The app is installable as a PWA and, after the first successful visit, its
+    app shell opens offline from cache while family data stays in LocalStorage.
 
 # 18. GITHUB DEPLOYMENT
 
@@ -1003,7 +1017,88 @@ absent/valid-less meta means disconnected.
   on production: `qrcode.mjs?v=...`, `qr-scanner.min.js?v=...`, and
   `qr-scanner-worker.min.js?v=...` are all requested with the page's `v`.
 
-## 22.17 Known risks
+## 22.17 PWA - installable app shell and offline mode (implemented)
+
+- **Manifest** (`manifest.webmanifest`, linked from `index.html` with
+  `<link rel="manifest">`): `id`, `start_url`, and `scope` are `./`, so under
+  GitHub Pages the app resolves to `/time-boxing-for-kids/` with scope limited
+  to that subpath. `name` "Time Boxing for Kids", `short_name` "Time Boxing",
+  `display: "standalone"`, `theme_color` `#1f9d8f`, `background_color` `#eef8f9`,
+  `lang: "id"`, categories productivity/lifestyle/education. Icons: PNG
+  `assets/icons/icon-192.png` and `icon-512.png` (`purpose: "any"`, rounded
+  gradients with transparency), plus `icon-maskable-192.png` and
+  `icon-maskable-512.png` (`purpose: "maskable"`, full-bleed rounded-square
+  gradient with the clock/bells inside the central 80% safe zone). PNGs were
+  rasterized once from `assets/icons/icon.svg` and `icon-maskable.svg` with
+  headless Chrome at exact pixel sizes (no runtime dependency). `index.html`
+  also declares `apple-touch-icon` 180×180 (`apple-touch-icon.png`),
+  `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
+  `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
+- **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
+  `v0.7.0-1`, cache name `tbk-shell-v0.7.0-1`. On `install` all 39 entries of
+  `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
+  with query/hash stripped (`cacheKey`), covering `index.html`,
+  `manifest.webmanifest`, all four CSS files, all app modules (including
+  `pwa.js`, `city-data.js`, `prayer-times.js`, `swipe-navigation.js`), vendored
+  QR libraries, `data/cities.json`, favicon, and all five PNG icons; a missing
+  entry fails install. On `activate`, older `tbk-shell-*` caches are deleted and
+  `clients.claim()` is called. Fetch handling only intercepts same-origin `GET`
+  requests without a `Range` header and never `sw.js`; cross-origin requests
+  (Supabase REST/RPC, WhatsApp links, etc.) bypass the worker untouched and no
+  API response is ever cached. Same-origin requests use **network-first**: a
+  successful basic response is stored (navigations under `index.html`; other
+  URLs keyed without query so `?v=` does not duplicate entries) and returned;
+  network failure falls back to cache, navigations fall back to cached
+  `index.html` (or a small 503 offline HTML page if never cached), other misses
+  return 504. A `SKIP_WAITING` message lets the page activate a waiting worker.
+- **Registration & install UI** (`js/pwa.js`, `initPwa()` called from
+  `js/app.js` after sync init): registers `sw.js` with scope `./` and
+  `updateViaCache: 'none'` when `serviceWorker` exists and the context is
+  secure; listens for `controllerchange` (first control → offline ready; later
+  change → update available), `beforeinstallprompt` (preventDefault, keep the
+  event for a later click), `appinstalled`, and `display-mode: standalone`
+  changes. The Settings card `#pwaCard` ("Pasang aplikasi", badge PWA) shows a
+  status line and, only when the event is available and not standalone/installed
+  and no update is pending, a 44 px **Pasang aplikasi** button that calls
+  `prompt()` and inspects `userChoice`: accepted → "Aplikasi sudah terpasang…"
+  status, hides the button, toast "Aplikasi dipasang. Buka dari layar utama.";
+  dismissed → note that install can be retried from the browser menu. Without a
+  prompt the card shows platform guidance (iOS Safari: Bagikan → Tambahkan ke
+  Layar Utama; Android Chrome: menu ⋮ → Instal aplikasi / Tambahkan ke layar
+  utama; desktop: install icon or browser menu). On an update, the status says
+  "Versi baru tersedia" with an 44 px **Muat ulang** button (install button
+  hidden) plus a toast; post-update pages show the normal status again. In
+  standalone mode the card reports the app is running as an app and shows no
+  install actions. `pwaCard.dataset` (`standalone`, `installable`, `installed`,
+  `update`, `offline` ∈ pending/ready/unavailable) exposes state for tests and
+  styling; initial status markup is replaced on boot.
+- **Asset versioning**: the `?v=` import map now includes every module loaded
+  through relative specifiers: app, calendar, city-data, conflicts,
+  data-transfer, event-editor, event-interactions, layout-engine, navigation,
+  periods, prayer-times, profiles, pwa, state, storage, supabase-sync,
+  swipe-navigation, sync-config, themes, ui, utils, week-drag, zoom-gesture and
+  the three vendor files (26 entries), so versioned pages load all of them
+  versioned. `sw.js` and `manifest.webmanifest` are intentionally unversioned;
+  the worker revalidates by byte comparison and the manifest is precached.
+- **Verified locally** (headless Chrome, 500×900 @2, mobile emulation): manifest
+  parsed with no errors and `Page.getInstallabilityErrors` empty; native
+  `beforeinstallprompt` fired; SW activated/controlling with 39 cached shell
+  entries and no Supabase/API URLs; all JS/CSS/JSON requests carried `?v=`;
+  install card showed the button (44 px), synthetic prompt accepted hid it and
+  toasted; with the static server actually stopped, navigating to `./` and
+  `./?v=testpwa` rendered the shell from cache, localStorage data stayed intact,
+  the calendar view switched online/offline and rendered 7 blocks with no
+  overflow and visible footer, an uncached same-origin fetch returned 504 and a
+  cross-origin fetch failed as a normal network error; back online, reload
+  served fresh content. In a copied repo with `CACHE_VERSION` bumped to
+  `v0.7.0-2` and an index marker, `registration.update()` produced the update
+  status/ toast/44 px reload button with install hidden, clicking reload loaded
+  the v2 index and deleted the old cache. Standalone emulation showed the
+  installed status without install actions; an iPhone UA without
+  `beforeinstallprompt` showed the Add to Home Screen hint. Live production
+  checks are recorded in README.md.
+
+## 22.18 Known risks
 
 1. **Lane algorithm on narrow screens** - Phase 3 keeps every lane tappable (5 lanes ≈ 47 px at 390 px) by dropping secondary content per lane density; long titles clamp instead of widening the lane. Horizontal lane overflow is deliberately not implemented.
 2. **Prayer-time accuracy** — Phase 5 now documents Kemenag parameters and compares three Bandar Lampung dates against a published reference (max 1-minute drift). Direct SIHAT output for more cities is still pending; results are described as "calculated with Kemenag criteria", not as officially certified.

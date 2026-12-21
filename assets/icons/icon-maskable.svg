@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Time Boxing for Kids">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#56c7e8"/>
+      <stop offset="1" stop-color="#1f9d8f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <circle cx="256" cy="270" r="132" fill="#ffffff" opacity="0.96"/>
+  <circle cx="256" cy="270" r="132" fill="none" stroke="#123039" stroke-opacity="0.15" stroke-width="15"/>
+  <path d="M256 270V192" stroke="#123039" stroke-width="27" stroke-linecap="round"/>
+  <path d="M256 270l54 40" stroke="#123039" stroke-width="27" stroke-linecap="round"/>
+  <rect x="181" y="76" width="64" height="40" rx="20" fill="#123039" opacity="0.55"/>
+  <rect x="267" y="76" width="64" height="40" rx="20" fill="#123039" opacity="0.55"/>
+</svg>
