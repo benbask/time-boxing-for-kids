@@ -490,6 +490,10 @@ diuji pada project Supabase hosted. Berkas uji tidak di-commit.
 | 131 | Izin kamera ditolak (disimulasikan): pesan izin ditampilkan, pemindai tetap menyediakan input manual | Lulus |
 | 132 | Salin link & fallback Bagikan link (klik nyata + Clipboard API); `navigator.share` menerima title/text/link yang benar | Lulus |
 | 133 | Batas laju: 10 kode salah diblokir di percobaan ke-11 (termasuk kode benar); 10 pembuatan kode diblokir di percobaan ke-11; pesan tampil di UI; pembersihan bucket memulihkan akses | Lulus |
+| 134 | Live produksi (`https://benbask.github.io/time-boxing-for-kids/?v=35066f1`, HTTPS): `Buat kode sinkron` menyimpan ruang di Supabase, QR SVG didekode ulang = link undangan produksi, link WhatsApp & `navigator.share` membawa link yang sama, dialog berbagi tanpa overflow di 500 px | Lulus |
+| 135 | Live produksi: `Salin link` menulis link undangan ke clipboard sistem; tanpa `navigator.share`, `Bagikan link` menyalin pesan undangan + link | Lulus |
+| 136 | Live produksi: Scan QR dari kamera (video QR berisi link produksi) → dialog gabung membandingkan 6 vs 5 profil → `Gabungkan` menaikkan revisi cloud (2), profil perangkat B masuk cloud, perangkat A menariknya; stream kamera berhenti; pustaka & worker QR dimuat dari produksi dengan `?v=` | Lulus |
+| 137 | Live produksi: buka `?join=KODE` di perangkat baru → parameter `join` dihapus dari address bar (parameter lain tetap), dialog tidak otomatis menggabungkan, `Gabungkan` menyambungkan perangkat dan merevisi cloud (3) | Lulus |
 
 **Belum diuji:** kamera & share sheet pada perangkat Android fisik (di emulasi
 Chrome headless kamera memakai video QR palsu dan share sheet distub).

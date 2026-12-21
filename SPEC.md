@@ -997,11 +997,11 @@ absent/valid-less meta means disconnected.
   leave the device.
 - Vendored libraries: `js/vendor/qrcode-generator/` (MIT, `LICENSE`) and
   `js/vendor/qr-scanner/` (MIT, `LICENSE`). Both are ES modules loaded by
-  dynamic import relative to `js/supabase-sync.js`; the import map lists them
-  with the `?v=` cache-busting query for direct references. Note for future
-  updates: the dynamic-import specifiers are bare relative paths without `?v=`,
-  so renaming or adding a version query in code is advisable if these vendor
-  files are ever changed in place.
+  dynamic import from `js/supabase-sync.js` via relative specifiers; the
+  import map versions them (and the scanner's `./qr-scanner-worker.min.js`
+  import) with `?v=`, so a versioned page URL cache-busts them too. Verified
+  on production: `qrcode.mjs?v=...`, `qr-scanner.min.js?v=...`, and
+  `qr-scanner-worker.min.js?v=...` are all requested with the page's `v`.
 
 ## 22.17 Known risks
 
