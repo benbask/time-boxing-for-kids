@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Time Boxing for Kids</title>
-  <meta name="description" content="Jadwal keluarga sederhana dalam satu garis waktu visual. Tanpa login, tanpa server.">
+  <meta name="description" content="Jadwal keluarga sederhana dalam satu garis waktu visual. Tanpa login, data tersimpan di browser dan sinkron opsional antarperangkat.">
   <meta name="theme-color" content="#1f9d8f">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <!-- Asset URLs follow ?v= from the page URL, so a versioned link bypasses the
@@ -22,10 +22,14 @@
       // version to every module, not just to the app.js entry point.
       if (v) {
         var modules = [
-          'app.js', 'calendar.js', 'conflicts.js', 'event-editor.js',
-          'event-interactions.js', 'layout-engine.js', 'navigation.js',
-          'periods.js', 'profiles.js', 'state.js', 'storage.js', 'themes.js',
+          'app.js', 'calendar.js', 'conflicts.js', 'data-transfer.js',
+          'event-editor.js', 'event-interactions.js', 'layout-engine.js',
+          'navigation.js', 'periods.js', 'profiles.js', 'state.js',
+          'storage.js', 'supabase-sync.js', 'sync-config.js', 'themes.js',
           'ui.js', 'utils.js', 'week-drag.js', 'zoom-gesture.js',
+          'vendor/qr-scanner/qr-scanner.min.js',
+          'vendor/qr-scanner/qr-scanner-worker.min.js',
+          'vendor/qrcode-generator/qrcode.mjs',
         ];
         var imports = {};
         modules.forEach(function (file) {
@@ -182,7 +186,7 @@
         <div class="page-head">
           <div>
             <h2 id="settingsHeading">Pengaturan</h2>
-            <p class="page-sub">Tema dan informasi penyimpanan data.</p>
+            <p class="page-sub">Tema, jadwal shalat, cadangan data, dan sinkron opsional.</p>
           </div>
         </div>
 
@@ -194,30 +198,74 @@
 
         <div class="card">
           <h3 class="card-title">Jadwal shalat</h3>
-          <p class="card-sub">Garis penanda waktu shalat di tampilan Hari. Dihitung offline dari lokasi yang dipilih.</p>
+          <p class="card-sub">Garis penanda waktu shalat di tampilan Hari dan Minggu. Dihitung offline dari lokasi yang dipilih.</p>
           <div id="prayerSettings" class="prayer-settings"></div>
         </div>
 
         <div class="card">
           <h3 class="card-title">Penyimpanan data</h3>
           <p class="card-warning" role="note">
-            Data tersimpan di browser perangkat ini. Untuk memindahkan data ke perangkat lain, gunakan Ekspor dan Impor JSON.
+            Data tersimpan di browser perangkat ini. Ekspor JSON untuk mencadangkan atau memindahkan data ke perangkat lain.
           </p>
           <dl id="storageStats" class="stats"></dl>
-          <p class="card-sub">Ekspor dan impor JSON tersedia pada Fase 6. Sampai saat itu, data hanya hidup di perangkat ini.</p>
+          <div class="data-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="exportJson">Ekspor JSON</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="importJson">Impor JSON</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <div id="backupRestoreHost" class="backup-host" hidden></div>
+          <p id="dataTransferStatus" class="data-status" role="alert" hidden></p>
+          <p class="field-hint">Ekspor berisi semua profil, kegiatan, hari khusus, dan pengaturan. Saat mengimpor, pilih Gabungkan atau Ganti semua data.</p>
+        </div>
+
+        <div class="card" id="syncCard">
+          <h3 class="card-title">Sinkron antarperangkat <span class="optional-tag">Opsional</span></h3>
+          <p class="card-sub">Buka jadwal yang sama di HP, tablet, atau komputer lain dengan satu Kode Sinkron. Tanpa akun; data sinkron disimpan di Supabase.</p>
+          <div id="syncSignedOut" class="sync-panel">
+            <div class="sync-start-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="syncCreate">Buat kode sinkron</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncScanStart">Scan QR</button>
+            </div>
+            <p class="field-hint">HP pertama membuat kode lalu menampilkan QR dan link untuk dibagikan. Di HP kedua, scan QR dari perangkat ini atau tempel kodenya.</p>
+            <div class="sync-divider" aria-hidden="true">atau gabung dengan kode</div>
+            <div class="sync-join-row">
+              <input type="text" id="syncCodeInput" class="input sync-code-input"
+                placeholder="K7M2Q-X9PRT" aria-label="Kode sinkron" autocomplete="off"
+                autocapitalize="characters" spellcheck="false" maxlength="500">
+              <button type="button" class="btn btn-ghost btn-sm" id="syncJoin">Gabung</button>
+            </div>
+          </div>
+          <div id="syncSignedIn" class="sync-panel" hidden>
+            <p class="sync-code-label">Kode Sinkron</p>
+            <div class="sync-code-row">
+              <code id="syncCodeValue" class="sync-code"></code>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncCopyCode">Salin</button>
+            </div>
+            <div class="sync-share-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="syncShowQr">Tampilkan QR</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncShare">Bagikan link</button>
+            </div>
+            <p id="syncStatus" class="sync-status" role="status"></p>
+            <div class="sync-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="syncNow">Sinkronkan sekarang</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="syncDisconnect">Putuskan</button>
+            </div>
+            <p class="field-hint">Kode ini adalah kunci data keluarga; jangan dibagikan ke orang lain. Perangkat lain cukup scan QR, buka link undangan, atau masukkan kode yang sama.</p>
+          </div>
+          <p id="syncMessage" class="data-status" role="alert" hidden></p>
         </div>
 
         <div class="card">
           <h3 class="card-title">Tentang</h3>
           <p class="card-sub">
-            Time Boxing for Kids versi 0.3.0 (Fase 1–3). Aplikasi statis tanpa login, tanpa server, dan tanpa database online.
+            Time Boxing for Kids versi 0.6.0 (Fase 6). Aplikasi statis dengan penyimpanan lokal; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual).
           </p>
         </div>
       </section>
     </main>
 
     <footer class="app-footer">
-      <span>Data tersimpan di browser perangkat ini.</span>
+      <span>Data tersimpan di browser perangkat ini. Sinkron bersifat opsional.</span>
     </footer>
   </div>
 
@@ -295,6 +343,74 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" data-action="cancel-confirm">Batal</button>
         <button type="button" class="btn btn-danger" data-action="accept-confirm">Hapus</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="importDialog" class="dialog" aria-labelledby="importDialogTitle">
+    <div class="dialog-body">
+      <h2 id="importDialogTitle" class="dialog-title">Impor data JSON</h2>
+      <p id="importSummary" class="dialog-text"></p>
+      <p id="importWarning" class="form-warning" role="note" hidden></p>
+      <p class="field-hint">Gabungkan menambahkan data baru dan memperbarui yang lebih baru tanpa mengubah pengaturan perangkat ini. Ganti semua memulihkan isi file persis seperti cadangan; data lama dicadangkan otomatis.</p>
+      <div class="dialog-actions dialog-actions-wrap">
+        <button type="button" class="btn btn-ghost" id="importCancel">Batal</button>
+        <button type="button" class="btn btn-primary" id="importMerge">Gabungkan</button>
+        <button type="button" class="btn btn-danger" id="importReplace">Ganti semua</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="syncJoinDialog" class="dialog" aria-labelledby="syncJoinTitle">
+    <div class="dialog-body">
+      <h2 id="syncJoinTitle" class="dialog-title">Gabung ke kode sinkron</h2>
+      <p id="syncJoinSummary" class="dialog-text"></p>
+      <p id="syncJoinNote" class="field-hint"></p>
+      <div class="dialog-actions dialog-actions-wrap">
+        <button type="button" class="btn btn-ghost" id="syncJoinCancel">Batal</button>
+        <button type="button" class="btn btn-primary" id="syncJoinMerge">Gabungkan</button>
+        <button type="button" class="btn btn-danger" id="syncJoinReplace">Ganti dengan data kode</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="syncShareDialog" class="dialog share-dialog" aria-labelledby="syncShareTitle">
+    <div class="dialog-body">
+      <h2 id="syncShareTitle" class="dialog-title">Ajak perangkat lain</h2>
+      <p class="dialog-text">Di HP kedua, buka <strong>Time Boxing for Kids</strong>, pilih <strong>Pengaturan → Scan QR</strong>, lalu arahkan kamera ke QR ini.</p>
+      <div id="syncQrHost" class="qr-host" aria-live="polite"></div>
+      <div class="share-code-wrap">
+        <p class="share-label">Kode Sinkron</p>
+        <p id="syncShareCode" class="share-code"></p>
+      </div>
+      <div class="share-link-wrap">
+        <p class="share-label">Link undangan</p>
+        <p id="syncShareLink" class="share-link-box"></p>
+      </div>
+      <div class="share-actions">
+        <button type="button" class="btn btn-primary" id="syncShareNative">Bagikan link</button>
+        <a class="btn btn-ghost" id="syncShareWhatsApp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <button type="button" class="btn btn-ghost" id="syncShareCopy">Salin link</button>
+      </div>
+      <p id="syncShareMessage" class="data-status" role="status" hidden></p>
+      <p class="field-hint">Bagikan hanya kepada keluarga atau orang yang dipercaya; siapa pun yang punya kode bisa melihat dan mengubah jadwal sinkron.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="syncShareClose">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="syncScanDialog" class="dialog scan-dialog" aria-labelledby="syncScanTitle">
+    <div class="dialog-body">
+      <h2 id="syncScanTitle" class="dialog-title">Scan QR sinkron</h2>
+      <div class="scan-stage">
+        <video id="syncScanVideo" class="scan-video" playsinline muted></video>
+        <div class="scan-frame" aria-hidden="true"></div>
+      </div>
+      <p id="syncScanStatus" class="scan-status" role="status">Arahkan kamera ke QR kode sinkron di perangkat lain.</p>
+      <div class="dialog-actions dialog-actions-wrap">
+        <button type="button" class="btn btn-ghost" id="syncScanManual">Ketik kode manual</button>
+        <button type="button" class="btn btn-primary" id="syncScanClose">Tutup</button>
       </div>
     </div>
   </dialog>

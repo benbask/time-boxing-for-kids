@@ -1095,12 +1095,14 @@ button { cursor: pointer; }
 
 .dialog {
   width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
   padding: 0;
   border: 0;
   border-radius: 20px;
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
 .dialog::backdrop {
@@ -1114,6 +1116,8 @@ button { cursor: pointer; }
   gap: 14px;
   padding: 20px;
   margin: 0;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
 }
 
 .dialog-title { font-size: 1.15rem; }
@@ -1278,6 +1282,307 @@ button { cursor: pointer; }
 .color-swatch[aria-pressed="true"] {
   box-shadow: 0 0 0 3px var(--text);
 }
+
+/* ------------------------------------------------------ data & sync cards --- */
+
+.data-actions,
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.data-actions .btn,
+.sync-panel .btn,
+.dialog-actions .btn {
+  min-height: 44px;
+}
+
+.data-status {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+
+.data-status.is-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.data-status[hidden],
+.backup-host[hidden],
+.sync-panel[hidden] {
+  display: none;
+}
+
+.backup-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+}
+
+.backup-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.optional-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.sync-panel {
+  margin-top: 14px;
+}
+
+.sync-start-actions,
+.sync-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sync-panel > .field-hint {
+  margin-top: 10px;
+}
+
+.sync-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 2px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.sync-divider::before,
+.sync-divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+.sync-join-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sync-join-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sync-join-row .btn {
+  flex: none;
+}
+
+.sync-code-label {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.sync-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.sync-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.sync-code-row .btn {
+  flex: none;
+}
+
+/* QR, share, and scanner dialogs */
+
+a.btn {
+  text-decoration: none;
+}
+
+.share-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+
+.qr-host {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: min(240px, 62vw);
+  aspect-ratio: 1 / 1;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.qr-host:empty {
+  display: none;
+}
+
+.qr-host svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.share-code-wrap {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.share-label {
+  margin: 0 0 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.share-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+
+.share-link-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.share-actions .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.scan-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.scan-stage {
+  position: relative;
+  width: min(100%, 46dvh);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0f1c1f;
+}
+
+.scan-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0f1c1f;
+}
+
+.scan-frame {
+  position: absolute;
+  inset: 20%;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(8, 20, 24, 0.32);
+  pointer-events: none;
+}
+
+.scan-status {
+  min-height: 2.4em;
+  margin: 0;
+  text-align: center;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.scan-status.is-error {
+  color: var(--danger);
+}
+
+.sync-status {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.sync-status[data-state="syncing"] { color: var(--primary-strong); }
+.sync-status[data-state="ok"] { color: var(--text); }
+.sync-status[data-state="error"] { color: var(--danger); }
+
+.dialog-actions-wrap {
+  flex-wrap: wrap;
+}
+
+.form-warning {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.84rem;
+}
+
+.form-warning[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- toast --- */
 

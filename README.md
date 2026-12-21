@@ -4,11 +4,12 @@ Jadwal keluarga sederhana dalam **satu garis waktu visual**. Semua anggota
 keluarga berbagi satu kanvas waktu yang sama: kegiatan tampil sebagai blok
 berwarna sesuai profil, dan kegiatan bersama hanya tampil satu kali.
 
-Tanpa login, tanpa server, tanpa database online. Data tersimpan di LocalStorage
-perangkat.
+Tanpa login. Data tersimpan di LocalStorage perangkat; ekspor/impor JSON untuk
+cadangan, dan sinkron antarperangkat opsional lewat **Kode Sinkron** (10 karakter,
+QR, atau link undangan) tanpa akun.
 
-**Status saat ini: Fase 1–4 selesai dan sudah live; Fase 5 (penanda waktu shalat) sebagian sudah live.**
-Fase 6–7 belum diimplementasikan sesuai instruksi pengembangan bertahap.
+**Status saat ini: Fase 1–6 selesai dan sudah live; Fase 7 (finalisasi) berjalan —
+pengujian pada perangkat Android fisik belum dilakukan.**
 
 **Coba sekarang:** <https://benbask.github.io/time-boxing-for-kids/>
 
@@ -142,6 +143,71 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Navigasi per bulan** lewat ‹/› dan tombol "Hari ini"; ketuk tanggal untuk
   membuka tampilan hari.
 
+## Fitur Fase 6 (data & cadangan)
+
+- **Ekspor JSON**: mengunduh seluruh profil, kegiatan, hari khusus, dan pengaturan
+  sebagai berkas `timeboxing-kids-YYYY-MM-DD.json` (tanpa cadangan internal).
+- **Impor JSON**: memilih berkas (maks. 2 MB), memvalidasi skema tanpa menyentuh
+  data aktif, lalu menampilkan ringkasan jumlah data. Berkas rusak, skema asing,
+  atau JSON tanpa `profiles`/`events`/`specialDays` ditolak dengan pesan jelas.
+- **Gabungkan**: entri digabung berdasarkan `id`; data dengan `updatedAt` lebih
+  baru menang, sedangkan pengaturan perangkat ini tidak diubah. Aman diulang
+  (idempoten).
+- **Ganti semua data**: selalu lewat dialog konfirmasi. Data lama disimpan lebih
+  dulu sebagai cadangan sebelum impor; bila perlu, cadangan itu dapat dipulihkan
+  dari kartu Penyimpanan data. Baris data yang tidak valid dari file dilaporkan,
+  bukan diimpor diam-diam.
+- **Peringatan penyimpanan**: kartu Penyimpanan data menampilkan jumlah profil,
+  kegiatan, hari khusus, ukuran data, dan status penyimpanan browser.
+
+### Sinkron antarperangkat: Kode Sinkron, QR, dan link undangan
+
+Sinkron bersifat **opsional**; tanpa kode, aplikasi tetap 100% lokal. Tidak ada
+akun, tidak ada login Google, dan tidak perlu kartu kredit.
+
+- **Buat kode sinkron** (perangkat pertama): server membuat kode 10 karakter acak
+  (±50 bit) dari alfabet tanpa huruf ambigu (`0-9`, huruf tanpa `I/L/O/U`),
+  ditampilkan `XXXXX-XXXXX`. Data perangkat langsung diunggah ke ruang sinkron
+  baru. Server hanya menyimpan **hash SHA-256** kode, bukan kode aslinya.
+- **Dialog berbagi**: menampilkan QR (dibuat lokal di browser dengan
+  `qrcode-generator`, tanpa CDN), kode, dan link undangan
+  `https://<host>/<repo>/?join=KODE`. Tersedia tombol **Bagikan link**
+  (`navigator.share` → share sheet Android/WhatsApp; fallback menyalin pesan),
+  **WhatsApp** (`https://wa.me/?text=…`), **Salin link**, dan **Salin kode**.
+- **Gabung dari perangkat kedua** (pilih salah satu):
+  - **Scan QR** dari dalam aplikasi: kamera belakang + bingkai bidik; decode oleh
+    `qr-scanner` (BarcodeDetector bila didukung, worker lokal sebagai fallback).
+    QR yang bukan kode sinkron aplikasi ditolak dengan pesan dan pemindai tetap
+    berjalan. Stream kamera tidak dikirim ke mana pun dan langsung dihentikan
+    saat dialog ditutup.
+  - **Link undangan** `?join=KODE`: parameter `join` langsung dihapus dari address
+    bar setelah dibaca.
+  - **Kode manual**: tempel kode atau link; huruf besar/kecil, spasi, tanda
+    hubung, serta huruf mirip (`O→0`, `I/L→1`) dinormalisasi.
+- **Konfirmasi, bukan otomatis**: bila perangkat kedua sudah punya data lokal,
+  muncul dialog ringkasan jumlah data dengan pilihan **Gabungkan** (per entitas,
+  `updatedAt` terbaru menang; pengaturan bersama memakai stempel waktu terbaru),
+  **Ganti dengan data kode**, atau **Batal**. Perangkat yang sudah tersambung ke
+  kode lain diminta **Putuskan** dulu.
+- **Sinkron berjalan di latar**: setiap perubahan lokal dikirim otomatis (jeda
+  ±1 detik), saat fokus/kembali online, dan polling tiap 30 detik. Penghapusan
+  memakai tombstone agar tidak muncul lagi dari perangkat lain. Tampilan aktif,
+  tanggal terpilih, dan pengaturan khusus perangkat tidak disinkronkan.
+- **Putuskan**: memutus kode di perangkat ini (dengan konfirmasi); data lokal tetap
+  tersimpan dan kode masih bisa dipakai lagi.
+- **Batas laju**: 10 percobaan kode salah per IP per 10 menit dan 10 pembuatan
+  kode per IP per 10 menit; pelanggaran mengembalikan pesan "Terlalu banyak
+  percobaan…" yang juga tampil di UI. Tabel ruang sinkron & percobaan tertutup
+  dari klien; akses hanya lewat tiga RPC (`tbk_sync_create`, `tbk_sync_pull`,
+  `tbk_sync_push`) memakai publishable key.
+- **Keamanan & batas**: dokumen sinkron maks. 512 KB. Siapa pun yang punya kode
+  dapat melihat dan mengubah jadwal ruang itu — bagikan hanya ke keluarga/orang
+  terpercaya; jika kode bocor, **Putuskan** lalu **Buat kode sinkron** baru.
+- **Backend**: project Supabase yang sama dengan proyek `quran-poems`
+  (`cztxiwuhrmjmisqfshwl`); migrasi `0006_tbk_sync_codes.sql` ada di
+  `quran-poems/supabase/migrations/`. Frontend hanya memuat URL project dan
+  publishable key di `js/sync-config.js` (tanpa secret).
+
 ## Panel atas yang ringkas
 
 Panel di atas kanvas dibuat seringkas mungkin agar timeline dapat ruang:
@@ -177,9 +243,9 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | 2 | Buat/geser/resize/edit/hapus kegiatan, snapping 5 menit, durasi minimum 10 menit, touch gesture | **Selesai** |
 | 3 | Lane otomatis untuk kegiatan bertumpuk, peringatan konflik | **Selesai** |
 | 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan & pinch zoom selesai; special day dan preset rentang waktu menyusul |
-| 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | Belum |
-| 6 | Ekspor/impor JSON, reset aplikasi | Belum |
-| 7 | Uji perangkat Android, performance, deployment GitHub Pages | Belum |
+| 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
+| 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
+| 7 | Uji perangkat Android fisik, performance, finalisasi dokumentasi | Berjalan (deploy GitHub Pages sudah aktif) |
 
 Tampilan Bulan menampilkan grid 6 minggu (Sen–Min) dengan jumlah kegiatan,
 titik warna profil, penanda hari ini/terpilih, dan ikon hari khusus. Ketuk
@@ -197,8 +263,16 @@ sebuah tanggal untuk membuka tampilan hari; tombol ‹/› melompat per bulan.
   `timeboxing-kids:data:corrupt-backup` sebelum data baru dibuat.
 - Waktu kegiatan disimpan sebagai string waktu lokal tanpa zona waktu
   (`YYYY-MM-DDTHH:mm`) sehingga backup tidak bergeser saat berpindah zona waktu.
-- Ekspor/impor JSON belum ada (Fase 6). Menghapus data situs di browser akan
+- Ekspor/impor JSON tersedia di Pengaturan → Penyimpanan data; mengganti seluruh
+  data selalu meminta konfirmasi dan menyimpan cadangan sebelum impor
+  (`timeboxing-kids:data:pre-import-backup`). Menghapus data situs di browser akan
   menghapus data aplikasi.
+- Bila sinkron dipakai, metadata kode tersimpan di perangkat pada kunci
+  `timeboxing-kids:supabase-sync` (kode, revisi, tombstone, bayangan sinkron
+  terakhir). Dokumen keluarga (profil, kegiatan, hari khusus, pengaturan bersama,
+  tombstone) dikirim ke Supabase project `quran-poems` lewat HTTPS; server hanya
+  menyimpan hash SHA-256 kode, bukan kodenya. Tanpa kode sinkron, tidak ada data
+  yang dikirim ke server.
 
 ## Struktur proyek
 
@@ -218,15 +292,26 @@ time-boxing-for-kids/
     storage.js            # LocalStorage, seed, sanitasi skema
     profiles.js           # chip profil + halaman profil
     calendar.js           # render tampilan hari
-    layout-engine.js      # model blok (lane tunggal; lane = Fase 3)
+    layout-engine.js      # model blok & lane otomatis
+    conflicts.js          # deteksi bentrok peserta
     navigation.js         # tanggal dan pemilihan tampilan
+    periods.js            # preset rentang waktu & pengaturan jadwal shalat
+    prayer-times.js       # hitung jadwal shalat offline (kriteria Kemenag)
+    city-data.js          # muat/cari daftar kabupaten+kota secara lazily
     themes.js             # registry tema
     ui.js                 # toast + dialog konfirmasi
     utils.js              # tanggal/waktu/warna (tanpa konversi zona waktu)
     event-editor.js       # dialog ringan edit kegiatan (Fase 2)
     event-interactions.js # gesture create/move/resize (Fase 2)
-    prayer-times.js       # hitung jadwal shalat offline (kriteria Kemenag)
-    city-data.js          # muat/cari daftar kabupaten+kota secara lazily
+    swipe-navigation.js   # swipe pindah hari/minggu + preview (Fase 4)
+    week-drag.js          # pindah kegiatan antarhari di tampilan minggu
+    zoom-gesture.js       # cubit/zoom + penempatan label shalat
+    data-transfer.js      # ekspor/impor JSON, validasi, cadangan (Fase 6)
+    supabase-sync.js      # Kode Sinkron: buat/gabung/gabung data/push, QR, share, scan
+    sync-config.js        # URL project Supabase + publishable key (tanpa secret)
+    vendor/
+      qrcode-generator/   # qrcode-generator 2.0.4 (MIT) — pembuat QR lokal
+      qr-scanner/         # qr-scanner 1.4.2 (MIT) — pemindai QR + worker
   data/
     cities.json           # 514 kab/kota + koordinat (≈35 KB, dimuat saat picker dibuka)
   lib/
@@ -381,6 +466,34 @@ perangkat Android fisik** — itu bagian dari Fase 7 (dan gesture Fase 2).
 | 116 | Minggu: garis shalat melintang ke tujuh kolom, sejajar dengan garis jam, balon nama shalat dinamis menghindari teks blok | Lulus |
 | 117 | Minggu/500 px: garis & balon terbaca, tanpa overflow horizontal; toggle sembunyikan garis juga berlaku di Minggu | Lulus |
 
+## Laporan pengujian Fase 6 & sinkron Kode Sinkron
+
+Diuji otomatis pada Chrome headless (viewport 500×900 @2, emulasi mobile) dengan
+server statis lokal dan dua profil browser terpisah (perangkat A & B); backend
+diuji pada project Supabase hosted. Berkas uji tidak di-commit.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 118 | Ekspor JSON berisi profil, kegiatan, hari khusus, pengaturan; impor valid menampilkan ringkasan dan pilihan Gabungkan / Ganti | Lulus |
+| 119 | Gabung impor berdasarkan `id` (data lebih baru menang), idempoten, pengaturan perangkat tidak berubah | Lulus |
+| 120 | Validasi impor: JSON rusak, skema asing, berkas >2 MB ditolak; baris invalid dilaporkan dan dilewati | Lulus |
+| 121 | Ganti semua data lewat konfirmasi + cadangan otomatis; tombol Pulihkan cadangan mengembalikan data sebelumnya | Lulus |
+| 122 | Kartu sinkron bebas overflow horizontal di lebar 500 px; tombol & input ≥44 px | Lulus |
+| 123 | RPC: create → pull → push; kode salah `found:false`; push revisi basi → `conflict` + dokumen terbaru; akses langsung tabel/RPC helper ditolak (401) | Lulus |
+| 124 | Buat kode dari UI: format `XXXXX-XXXXX`, data awal terunggah, dialog QR tampil, SVG QR didekode ulang = link undangan, link WhatsApp memuat link | Lulus |
+| 125 | Buka `?join=KODE` di perangkat B berisi data: `join` dihapus dari address bar, dialog membandingkan jumlah data; Batal tidak mengubah apa pun; Gabungkan menyatukan data dan mendorong ke server | Lulus |
+| 126 | Normalisasi kode (huruf kecil, spasi, tanpa tanda hubung, O→0, I/L→1); kode tidak ditemukan berpesan jelas; perangkat yang sudah tersambung menolak pindah kode diam-diam | Lulus |
+| 127 | Edit dari B terbawa ke A; A offline lalu konflik saat online → editan lebih baru menang dan B menyusul; hapus kegiatan menjadi tombstone dan hilang di perangkat lain | Lulus |
+| 128 | Sinkron tidak mengubah tampilan aktif perangkat; Putuskan menyimpan data lokal dan menghapus metadata kode | Lulus |
+| 129 | Gabung ulang manual lalu pilih Ganti dengan data kode: data lokal-only tidak terunggah ke server, data perangkat kembali mengikuti kode | Lulus |
+| 130 | Scan QR (kamera palsu Chrome berupa berkas video QR): QR tidak valid menampilkan pesan dan pemindai tetap terbuka; tombol Ketik kode manual menutup dialog, menghentikan stream, dan memfokuskan input; QR valid menutup pemindai, mengisi kode, membuka dialog gabung, lalu Gabungkan mendorong data | Lulus |
+| 131 | Izin kamera ditolak (disimulasikan): pesan izin ditampilkan, pemindai tetap menyediakan input manual | Lulus |
+| 132 | Salin link & fallback Bagikan link (klik nyata + Clipboard API); `navigator.share` menerima title/text/link yang benar | Lulus |
+| 133 | Batas laju: 10 kode salah diblokir di percobaan ke-11 (termasuk kode benar); 10 pembuatan kode diblokir di percobaan ke-11; pesan tampil di UI; pembersihan bucket memulihkan akses | Lulus |
+
+**Belum diuji:** kamera & share sheet pada perangkat Android fisik (di emulasi
+Chrome headless kamera memakai video QR palsu dan share sheet distub).
+
 **Batasan yang belum diverifikasi:**
 
 - Konfirmasi long-press di perangkat Android asli masih perlu dicoba pengguna;
@@ -442,7 +555,11 @@ path aset biasa seperti sebelumnya.
 
 ## Catatan pengembangan
 
-- Tanpa dependency, tanpa build step, tanpa backend.
+- Tanpa dependency build; tanpa backend untuk fungsi inti (data, jadwal shalat,
+  ekspor/impor). Hanya sinkron Kode Sinkron yang memakai Supabase (opsional).
+- Library pihak ketiga yang di-vendor: qrcode-generator 2.0.4 (MIT) dan
+  qr-scanner 1.4.2 (MIT), beserta berkas LICENSE masing-masing di
+  `js/vendor/`; tidak ada CDN.
 - Satu sumber kebenaran data di `state.js`; setiap mutasi disimpan langsung.
 - Tanggal dan waktu tidak pernah di-parse dengan `Date.parse`, untuk menghindari
   pergeseran zona waktu.

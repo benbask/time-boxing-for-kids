@@ -41,3 +41,14 @@ export function updateSettings(patch) {
     Object.assign(draft.settings, patch);
   });
 }
+
+/**
+ * Replace the whole store (used by JSON import and remote sync). Subscribers
+ * re-render just like a normal mutation; callers must pass normalised data.
+ */
+export function replaceData(nextData) {
+  data = nextData;
+  const saved = saveData(data);
+  listeners.forEach((listener) => listener(data));
+  return saved;
+}

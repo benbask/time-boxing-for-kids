@@ -5,6 +5,7 @@
  */
 
 import { dismissNotice, renderCalendar, refreshNowIndicator } from './calendar.js';
+import { initDataTransfer } from './data-transfer.js';
 import { initEventEditor, openEventEditor } from './event-editor.js';
 import { initCalendarInteractions } from './event-interactions.js';
 import {
@@ -23,6 +24,7 @@ import {
 } from './profiles.js';
 import { getData, initState, subscribe, update } from './state.js';
 import { getStorageStats } from './storage.js';
+import { initSupabaseSync } from './supabase-sync.js';
 import { THEMES, applyTheme } from './themes.js';
 import {
   calculatePrayerTimes,
@@ -375,7 +377,10 @@ function toggleProfile(profileId) {
   if (!profile) return;
   mutate((draft) => {
     const target = draft.profiles.find((entry) => entry.id === profileId);
-    if (target) target.visible = !target.visible;
+    if (target) {
+      target.visible = !target.visible;
+      target.updatedAt = new Date().toISOString();
+    }
   });
 }
 
@@ -390,7 +395,11 @@ function setAllProfilesVisible(visible) {
     return;
   }
   mutate((draft) => {
-    draft.profiles.forEach((profile) => { profile.visible = visible; });
+    draft.profiles.forEach((profile) => {
+      if (profile.visible === visible) return;
+      profile.visible = visible;
+      profile.updatedAt = new Date().toISOString();
+    });
   }, visible ? 'Semua profil ditampilkan.' : 'Semua profil disembunyikan. Kegiatan tetap tersimpan.');
 }
 
@@ -464,11 +473,13 @@ function handleProfileSubmit(event) {
       target.name = name;
       target.emoji = emoji;
       target.color = color;
+      target.updatedAt = new Date().toISOString();
     }, 'Profil diperbarui.');
     if (saved) closeProfileDialog();
     return;
   }
 
+  const now = new Date().toISOString();
   const saved = mutate((draft) => {
     draft.profiles.push({
       id: uid('prof'),
@@ -476,7 +487,8 @@ function handleProfileSubmit(event) {
       emoji,
       color,
       visible: true,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     });
   }, 'Profil ditambahkan.');
   if (saved) closeProfileDialog();
@@ -770,6 +782,8 @@ function init() {
   subscribe(renderAll);
   renderAll();
   startClock();
+  initDataTransfer();
+  initSupabaseSync();
 }
 
 init();

@@ -599,7 +599,8 @@ Do not proceed to the next phase until the current phase passes its acceptance t
 18. JSON export and import work correctly.
 19. Application works on Android Chrome.
 20. Application deploys successfully to GitHub Pages.
-21. No backend, login, or online database is required.
+21. No backend, login, or online database is required (phase 6 adds optional
+    account-less sync via a short Kode Sinkron; all other features remain local).
 
 # 18. GITHUB DEPLOYMENT
 
@@ -872,7 +873,137 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   dynamic text-avoidance as Day. Month view has no prayer lines. There is no
   preparation-period band.
 
-## 22.15 Known risks
+## 22.15 Phase 6 — JSON export/import (implemented)
+
+- Module: `js/data-transfer.js` (no Supabase dependency), wired in `js/app.js`
+  (`initDataTransfer`). Export snapshot: `schemaVersion`, `profiles`, `events`,
+  `specialDays`, `settings` (no internal UI state or pre-import backup).
+- Import: max 2 MB; JSON is parsed and validated with `normalizeData` before any
+  active data is touched; a file is accepted only if it contains at least one of
+  `profiles` / `events` / `specialDays`; malformed/unsupported files show an
+  error message and toast. Invalid entries dropped by normalisation are counted
+  and reported in the summary dialog.
+- Merge: by `id` per list; newer `updatedAt`/`createdAt` wins; device settings
+  stay unchanged; events whose profile references disappear are cleaned; the
+  operation is idempotent.
+- Replace: confirmation dialog first; current data is stored in
+  `timeboxing-kids:data:pre-import-backup` before replacement; the backup row and a
+  "Pulihkan data itu" action appear in Settings → Penyimpanan data (restore
+  also asks for confirmation).
+- Storage card shows counts, data size and storage status; import/export
+  messages appear inline (`#dataStatus`) and as toasts.
+
+## 22.16 Optional sync — Kode Sinkron + QR + share link (implemented)
+
+**Why not accounts.** Supabase Google OAuth was tried (migration 0005) and then
+dropped: Google Cloud Console required a billing card. Sync must be free, without
+an account, and without a card. Migration `0006_tbk_sync_codes.sql` drops the
+0005 objects (`tbk_user_push`, `tbk_user_pull`, `tbk_user_sync`) and introduces
+the code-based design. Migrations 0002–0004 were already replaced by 0005.
+The backend lives in the `quran-poems` Supabase project (same project as before,
+`cztxiwuhrmjmisqfshwl`); other tables in that project are untouched.
+
+**Code.** 10 random characters (≈50 bits) from the ambiguous-free alphabet
+`0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no I, L, O, U); displayed `XXXXX-XXXXX`.
+Normalisation: uppercase, strip non-alphanumerics, `O→0`, `I/L→1`; a code is
+valid only if exactly 10 characters remain in the alphabet. Server stores only
+`SHA-256('TBK-SYNC-V2:' || code)` in `tbk_sync_spaces.code_hash` (unique).
+`tbk_sync_create()` retries up to 5 times on a collision.
+
+**Database objects.**
+
+- `tbk_sync_spaces (id, code_hash, doc jsonb, revision bigint, created_at,
+  updated_at)` with `pg_column_size(doc) <= 524288`; RLS enabled and all
+  privileges revoked from `public, anon, authenticated`.
+- `tbk_sync_attempts (bucket pk, failures, window_started, updated_at)`; RLS
+  enabled and revoked from `public, anon, authenticated`.
+- RPCs (SECURITY DEFINER, `search_path = ''`, execute only for `anon`):
+  - `tbk_sync_create()` → `{code, revision: 0, doc: {}}`. Limit 10 creations per
+    IP hash per 10 minutes.
+  - `tbk_sync_pull(p_code)` → `{found:false}` or `{found:true, revision, doc}`.
+  - `tbk_sync_push(p_code, p_doc, p_revision)` → `{ok:true, revision}`,
+    `{ok:false, reason:'not_found'}` or `{ok:false, reason:'conflict',
+    revision, doc}` when `revision` does not match. Requires a JSON object and
+    ≤512 KB. No-op pulls/pushes do not consume failures.
+- Internal helpers (`tbk_sync_normalize_code`, `tbk_sync_code_hash`,
+  `tbk_sync_ip_bucket`, `tbk_sync_check_limit`, `tbk_sync_record_attempt`,
+  `tbk_sync_clear_attempts`) are revoked from all client roles.
+- Rate limiting: keyed by `sha256(kind || '|' || ip)` where `ip` is the first
+  `x-forwarded-for` entry from PostgREST request headers (`cf-connecting-ip`
+  fallback, else `unknown`). Guess limit: 10 failed pulls/pushes per 10 minutes;
+  after the limit, all pull/push calls from that IP return the P0001 message
+  "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." until the window
+  resets or a successful call clears the bucket. Old attempt rows are pruned
+  opportunistically. The UI shows the server message inline and re-enables the
+  buttons.
+
+**Client.** `js/supabase-sync.js` only imports `SUPABASE_URL` and
+`SUPABASE_PUBLISHABLE_KEY` from `js/sync-config.js` (no secret/service key in
+the frontend). Metadata key: `timeboxing-kids:supabase-sync` =
+`{code, revision, lastSyncedAt, tombstones, shadow, settingsUpdatedAt}`; an
+absent/valid-less meta means disconnected.
+
+- Synced document: `profiles`, `events`, `specialDays` (each with `updatedAt`),
+  shared `settings` keys (`activeTheme`, `visibleTimeRange`, `snapInterval`,
+  `location`, `prayerSettings`) plus `settings.updatedAt`, and `tombstones`
+  (`{events, profiles, specialDays}: {id: ISO}`). Device-local
+  `currentView`/`selectedDate` never leave the device.
+- `buildLocalDoc` stamps missing `updatedAt`, derives tombstones from the last
+  shadow, and stamps shared settings only when changed. `mergeDocs` picks the
+  newest record per id, applies tombstones newer-or-equal to the record, and
+  picks shared settings by `settings.updatedAt`. `normalizeRemoteDoc` sanitises
+  pulled docs; remote data is applied through `replaceData` (saving to
+  localStorage and keeping the active view).
+- Sync loop: local mutations schedule a push after 1 s; focus, visibility,
+  `online`, and a 30 s poll trigger sync; `syncNow` pulls then merges then pushes
+  with optimistic concurrency and up to 4 retries on `conflict`; offline status
+  is shown and retried on reconnect; `not_found` on a saved code disconnects
+  with a message while keeping local data.
+- UI: signed-out panel (`Buat kode sinkron`, `Scan QR`, code/link input +
+  `Gabung`); connected panel (code, `Salin`, `Tampilkan QR`, `Bagikan link`,
+  `Sinkronkan sekarang`, `Putuskan` with confirmation). Share dialog shows a
+  QR generated locally as an inline SVG (vendored `qrcode-generator` 2.0.4,
+  dynamic import, no CDN), the code, and the invitation link
+  `${origin}${pathname}?join=CODE`; actions: `Bagikan link`
+  (`navigator.share` with title/text/url; AbortError ignored; other failures
+  fall back to copying the text), `WhatsApp` (`https://wa.me/?text=…` with
+  intro + link), `Salin link`, plus Salin kode on the card. Copy uses the
+  Clipboard API with an `execCommand` fallback.
+- Joining: `?join=` is read once at startup and removed with
+  `history.replaceState`; invalid codes show an inline error; valid codes pull
+  the remote doc. If remote and local both contain data the confirmation dialog
+  compares counts and offers `Gabungkan`, `Ganti dengan data kode`, or `Batal`.
+  `Gabungkan` merges local+remote and pushes the merged doc; `Ganti dengan data
+  kode` replaces local data with the remote doc (after which normal sync pushes
+  only if the local build differs); `Batal` leaves the device disconnected.
+  A device already connected to a different code is told to `Putuskan` first
+  (same code: "sudah tersambung"). If remote is empty the device fills it via a
+  normal sync; unknown codes show "Kode sinkron tidak ditemukan…".
+- Scanner: in-app `<dialog>` with `<video playsinline muted>` and a viewfinder
+  overlay; `QrScanner` from vendored `qr-scanner` 1.4.2 (`preferredCamera:
+  environment`, max 8 scans/s, worker next to the module; BarcodeDetector is
+  tried first when supported). Only payloads that normalise to a valid code
+  (bare code, or URL with `?join=` valid code) are accepted; other QR payloads
+  show "QR bukan kode sinkron Time Boxing for Kids. Coba QR lain." with the
+  scanner kept open (deduplicated for 1.5 s). On success it vibrates (if
+  available), closes the dialog/scanner, prefills the input and joins via the
+  normal flow. `Ketik kode manual` closes the scanner and focuses the input.
+  Closing the dialog releases the camera: `QrScanner.stop()` stops the
+  MediaStream tracks and clears `video.srcObject`. Because `qr-scanner` wraps
+  all start failures as "Camera not found.", the catch block inspects both the
+  error and `navigator.permissions.query({name:'camera'})` to distinguish
+  denied permission from missing/busy camera, showing a specific message in
+  each case; manual entry remains available in all cases. No camera frames
+  leave the device.
+- Vendored libraries: `js/vendor/qrcode-generator/` (MIT, `LICENSE`) and
+  `js/vendor/qr-scanner/` (MIT, `LICENSE`). Both are ES modules loaded by
+  dynamic import relative to `js/supabase-sync.js`; the import map lists them
+  with the `?v=` cache-busting query for direct references. Note for future
+  updates: the dynamic-import specifiers are bare relative paths without `?v=`,
+  so renaming or adding a version query in code is advisable if these vendor
+  files are ever changed in place.
+
+## 22.17 Known risks
 
 1. **Lane algorithm on narrow screens** - Phase 3 keeps every lane tappable (5 lanes ≈ 47 px at 390 px) by dropping secondary content per lane density; long titles clamp instead of widening the lane. Horizontal lane overflow is deliberately not implemented.
 2. **Prayer-time accuracy** — Phase 5 now documents Kemenag parameters and compares three Bandar Lampung dates against a published reference (max 1-minute drift). Direct SIHAT output for more cities is still pending; results are described as "calculated with Kemenag criteria", not as officially certified.

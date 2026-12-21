@@ -21,6 +21,7 @@ import {
 
 export const STORAGE_KEY = 'timeboxing-kids:data';
 export const CORRUPT_BACKUP_KEY = 'timeboxing-kids:data:corrupt-backup';
+export const PRE_IMPORT_BACKUP_KEY = 'timeboxing-kids:data:pre-import-backup';
 export const SCHEMA_VERSION = 1;
 
 export const VIEW_IDS = ['day', 'week', 'month', 'profiles', 'settings'];
@@ -185,13 +186,16 @@ function sanitizeProfile(raw, index, fallbackColor) {
   if (!raw || typeof raw !== 'object') return null;
   const name = asString(raw.name).trim();
   if (!name) return null;
+  const createdAt = asString(raw.createdAt, new Date().toISOString());
   return {
     id: asString(raw.id) || `prof_import_${index}_${uid('p')}`,
     name: name.slice(0, 20),
     emoji: asString(raw.emoji, '🙂').slice(0, 8) || '🙂',
     color: HEX_COLOR.test(raw.color) ? raw.color.toUpperCase() : fallbackColor,
     visible: raw.visible !== false,
-    createdAt: asString(raw.createdAt, new Date().toISOString()),
+    createdAt,
+    // Additive field used by merge/sync; older profiles inherit createdAt.
+    updatedAt: asString(raw.updatedAt, createdAt),
   };
 }
 
@@ -226,6 +230,7 @@ function sanitizeSpecialDay(raw, index) {
     date: raw.date,
     title: title.slice(0, 60),
     type: ['holiday', 'special', 'birthday'].includes(raw.type) ? raw.type : 'special',
+    updatedAt: asString(raw.updatedAt, asString(raw.createdAt, new Date().toISOString())),
   };
 }
 
@@ -433,4 +438,46 @@ export function getStorageStats(data) {
     bytes,
     available: STORAGE_AVAILABLE,
   };
+}
+
+/* ------------------------------------------------------ pre-import backup --- */
+
+/** Store a copy of the current data before a destructive import. */
+export function savePreImportBackup(data) {
+  if (!STORAGE_AVAILABLE) return false;
+  try {
+    window.localStorage.setItem(
+      PRE_IMPORT_BACKUP_KEY,
+      JSON.stringify({ savedAt: new Date().toISOString(), data }),
+    );
+    return true;
+  } catch (error) {
+    console.error('[storage] Gagal menyimpan cadangan sebelum impor.', error);
+    return false;
+  }
+}
+
+/** @returns {{ savedAt: string, data: object } | null} */
+export function loadPreImportBackup() {
+  if (!STORAGE_AVAILABLE) return null;
+  try {
+    const raw = window.localStorage.getItem(PRE_IMPORT_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const data = normalizeData(parsed?.data);
+    const savedAt = asString(parsed?.savedAt, new Date().toISOString());
+    return { savedAt, data };
+  } catch (error) {
+    console.error('[storage] Cadangan sebelum impor tidak dapat dibaca.', error);
+    return null;
+  }
+}
+
+export function clearPreImportBackup() {
+  if (!STORAGE_AVAILABLE) return;
+  try {
+    window.localStorage.removeItem(PRE_IMPORT_BACKUP_KEY);
+  } catch (error) {
+    console.error('[storage] Gagal menghapus cadangan sebelum impor.', error);
+  }
 }
