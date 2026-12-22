@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'tbk-shell-';
-const CACHE_VERSION = 'v0.7.0-1';
+const CACHE_VERSION = 'v0.8.0-1';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -39,6 +39,7 @@ const APP_SHELL = [
   './js/supabase-sync.js',
   './js/swipe-navigation.js',
   './js/sync-config.js',
+  './js/sync-realtime.js',
   './js/themes.js',
   './js/ui.js',
   './js/utils.js',

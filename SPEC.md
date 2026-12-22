@@ -914,7 +914,8 @@ dropped: Google Cloud Console required a billing card. Sync must be free, withou
 an account, and without a card. Migration `0006_tbk_sync_codes.sql` drops the
 0005 objects (`tbk_user_push`, `tbk_user_pull`, `tbk_user_sync`) and introduces
 the code-based design. Migrations 0002–0004 were already replaced by 0005.
-The backend lives in the `quran-poems` Supabase project (same project as before,
+Migration `0007_tbk_sync_realtime.sql` adds real-time change notifications via
+Supabase Realtime broadcast (see below). The backend lives in the `quran-poems` Supabase project (same project as before,
 `cztxiwuhrmjmisqfshwl`); other tables in that project are untouched.
 
 **Code.** 10 random characters (≈50 bits) from the ambiguous-free alphabet
@@ -927,18 +928,28 @@ valid only if exactly 10 characters remain in the alphabet. Server stores only
 **Database objects.**
 
 - `tbk_sync_spaces (id, code_hash, doc jsonb, revision bigint, created_at,
-  updated_at)` with `pg_column_size(doc) <= 524288`; RLS enabled and all
+  updated_at, realtime_topic text unique not null default random 128-bit hex)`
+  with `pg_column_size(doc) <= 524288`; RLS enabled and all
   privileges revoked from `public, anon, authenticated`.
 - `tbk_sync_attempts (bucket pk, failures, window_started, updated_at)`; RLS
   enabled and revoked from `public, anon, authenticated`.
 - RPCs (SECURITY DEFINER, `search_path = ''`, execute only for `anon`):
-  - `tbk_sync_create()` → `{code, revision: 0, doc: {}}`. Limit 10 creations per
-    IP hash per 10 minutes.
-  - `tbk_sync_pull(p_code)` → `{found:false}` or `{found:true, revision, doc}`.
+  - `tbk_sync_create()` → `{code, revision: 0, doc: {}, realtime_topic}`. Limit
+    10 creations per IP hash per 10 minutes.
+  - `tbk_sync_pull(p_code)` → `{found:false}` or
+    `{found:true, revision, doc, realtime_topic}`.
   - `tbk_sync_push(p_code, p_doc, p_revision)` → `{ok:true, revision}`,
     `{ok:false, reason:'not_found'}` or `{ok:false, reason:'conflict',
     revision, doc}` when `revision` does not match. Requires a JSON object and
     ≤512 KB. No-op pulls/pushes do not consume failures.
+- Real-time notification (migration 0007): trigger
+  `tbk_sync_spaces_notify_change` after `update of revision` calls
+  `realtime.send(jsonb_build_object('revision', new.revision), 'change',
+  'tbk-sync-' || new.realtime_topic, false)`. Only the revision number is
+  broadcast, never document contents; the 128-bit random channel token is
+  returned only by create/pull (rate-limited). Broadcast failures are caught and
+  raised as warnings so a push still succeeds; polling remains the fallback.
+  The channel is a public Realtime broadcast channel; tables stay closed.
 - Internal helpers (`tbk_sync_normalize_code`, `tbk_sync_code_hash`,
   `tbk_sync_ip_bucket`, `tbk_sync_check_limit`, `tbk_sync_record_attempt`,
   `tbk_sync_clear_attempts`) are revoked from all client roles.
@@ -954,8 +965,10 @@ valid only if exactly 10 characters remain in the alphabet. Server stores only
 **Client.** `js/supabase-sync.js` only imports `SUPABASE_URL` and
 `SUPABASE_PUBLISHABLE_KEY` from `js/sync-config.js` (no secret/service key in
 the frontend). Metadata key: `timeboxing-kids:supabase-sync` =
-`{code, revision, lastSyncedAt, tombstones, shadow, settingsUpdatedAt}`; an
-absent/valid-less meta means disconnected.
+`{code, revision, lastSyncedAt, tombstones, shadow, settingsUpdatedAt,
+realtimeTopic}`; an absent/invalid meta means disconnected. `realtimeTopic` is
+the 32-hex token from create/pull (missing on older devices; the first pull
+after reload fills it in).
 
 - Synced document: `profiles`, `events`, `specialDays` (each with `updatedAt`),
   shared `settings` keys (`activeTheme`, `visibleTimeRange`, `snapInterval`,
@@ -968,11 +981,27 @@ absent/valid-less meta means disconnected.
   picks shared settings by `settings.updatedAt`. `normalizeRemoteDoc` sanitises
   pulled docs; remote data is applied through `replaceData` (saving to
   localStorage and keeping the active view).
-- Sync loop: local mutations schedule a push after 1 s; focus, visibility,
-  `online`, and a 30 s poll trigger sync; `syncNow` pulls then merges then pushes
-  with optimistic concurrency and up to 4 retries on `conflict`; offline status
-  is shown and retried on reconnect; `not_found` on a saved code disconnects
-  with a message while keeping local data.
+- Sync loop: local mutations schedule a push after 0.6 s; focus, visibility,
+  `online`, a 30 s poll, and realtime revision broadcasts trigger sync;
+  `syncNow` pulls then merges then pushes with optimistic concurrency and up to
+  4 retries on `conflict`; offline status is shown and retried on reconnect;
+  `not_found` on a saved code disconnects with a message while keeping local
+  data. On startup a connected device also runs an initial sync.
+- Real-time client (`js/sync-realtime.js`, native WebSocket, no library/CDN):
+  connects to `wss://<project>.supabase.co/realtime/v1/websocket?apikey=…&vsn=1.0.0`,
+  joins `realtime:tbk-sync-<realtimeTopic>` with `private:false`,
+  `broadcast:{ack:false, self:false}`, sends a `phoenix` heartbeat every 25 s,
+  and treats `broadcast` → payload `{type:'broadcast', event:'change',
+  payload:{revision}}` as a change signal. A revision greater than
+  `meta.revision` schedules `syncNow(0)` (or sets `pendingSync` while syncing);
+  the pull/finish path still performs the merge and sets the new revision.
+  Join timeout 10 s, reconnect with exponential backoff (1 s → 30 s + jitter),
+  online/offline listeners close or reconnect; status exposes `disconnected`,
+  `connecting`, `connected`, `reconnecting`, `offline`, `unavailable` via
+  `#syncStatus.dataset.realtime`. When connected, `#syncStatus` shows
+  "Tersinkron real-time · …"; otherwise "Tersinkron · …". `Putuskan` / code
+  changes stop or restart the socket. No data is stored by this module; the
+  service worker never intercepts WebSocket traffic.
 - UI: signed-out panel (`Buat kode sinkron`, `Scan QR`, code/link input +
   `Gabung`); connected panel (code, `Salin`, `Tampilkan QR`, `Bagikan link`,
   `Sinkronkan sekarang`, `Putuskan` with confirmation). Share dialog shows a
@@ -1035,11 +1064,12 @@ absent/valid-less meta means disconnected.
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.7.0-1`, cache name `tbk-shell-v0.7.0-1`. On `install` all 39 entries of
+  `v0.8.0-1`, cache name `tbk-shell-v0.8.0-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
-  `pwa.js`, `city-data.js`, `prayer-times.js`, `swipe-navigation.js`), vendored
+  `pwa.js`, `city-data.js`, `prayer-times.js`, `swipe-navigation.js`,
+  `sync-realtime.js`), vendored
   QR libraries, `data/cities.json`, favicon, and all five PNG icons; a missing
   entry fails install. On `activate`, older `tbk-shell-*` caches are deleted and
   `clients.claim()` is called. Fetch handling only intercepts same-origin `GET`
@@ -1076,8 +1106,8 @@ absent/valid-less meta means disconnected.
   through relative specifiers: app, calendar, city-data, conflicts,
   data-transfer, event-editor, event-interactions, layout-engine, navigation,
   periods, prayer-times, profiles, pwa, state, storage, supabase-sync,
-  swipe-navigation, sync-config, themes, ui, utils, week-drag, zoom-gesture and
-  the three vendor files (26 entries), so versioned pages load all of them
+  swipe-navigation, sync-config, sync-realtime, themes, ui, utils, week-drag, zoom-gesture and
+  the three vendor files (27 entries), so versioned pages load all of them
   versioned. `sw.js` and `manifest.webmanifest` are intentionally unversioned;
   the worker revalidates by byte comparison and the manifest is precached.
 - **Verified locally** (headless Chrome, 500×900 @2, mobile emulation): manifest

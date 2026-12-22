@@ -194,20 +194,28 @@ akun, tidak ada login Google, dan tidak perlu kartu kredit.
   ±1 detik), saat fokus/kembali online, dan polling tiap 30 detik. Penghapusan
   memakai tombstone agar tidak muncul lagi dari perangkat lain. Tampilan aktif,
   tanggal terpilih, dan pengaturan khusus perangkat tidak disinkronkan.
+- **Pembaruan real-time**: perangkat yang tergabung membuka WebSocket Supabase
+  Realtime ke kanal broadcast acak milik ruang sinkron (token 128-bit, bukan
+  kode). Server hanya menyiarkan nomor revisi; perangkat lain langsung menarik
+  dokumen terbaru lewat RPC sehingga perubahan tampil dalam hitungan detik tanpa
+  membuka Pengaturan. Bila WebSocket terputus, klien menyambung ulang otomatis
+  dan polling 30 detik tetap menjadi cadangan.
 - **Putuskan**: memutus kode di perangkat ini (dengan konfirmasi); data lokal tetap
   tersimpan dan kode masih bisa dipakai lagi.
 - **Batas laju**: 10 percobaan kode salah per IP per 10 menit dan 10 pembuatan
   kode per IP per 10 menit; pelanggaran mengembalikan pesan "Terlalu banyak
   percobaan…" yang juga tampil di UI. Tabel ruang sinkron & percobaan tertutup
   dari klien; akses hanya lewat tiga RPC (`tbk_sync_create`, `tbk_sync_pull`,
-  `tbk_sync_push`) memakai publishable key.
+  `tbk_sync_push`) memakai publishable key. Notifikasi real-time memakai kanal
+  broadcast Supabase Realtime yang hanya membawa nomor revisi.
 - **Keamanan & batas**: dokumen sinkron maks. 512 KB. Siapa pun yang punya kode
   dapat melihat dan mengubah jadwal ruang itu — bagikan hanya ke keluarga/orang
   terpercaya; jika kode bocor, **Putuskan** lalu **Buat kode sinkron** baru.
 - **Backend**: project Supabase yang sama dengan proyek `quran-poems`
-  (`cztxiwuhrmjmisqfshwl`); migrasi `0006_tbk_sync_codes.sql` ada di
-  `quran-poems/supabase/migrations/`. Frontend hanya memuat URL project dan
-  publishable key di `js/sync-config.js` (tanpa secret).
+  (`cztxiwuhrmjmisqfshwl`); migrasi `0006_tbk_sync_codes.sql` dan
+  `0007_tbk_sync_realtime.sql` ada di `quran-poems/supabase/migrations/`.
+  Frontend hanya memuat URL project dan publishable key di `js/sync-config.js`
+  (tanpa secret).
 
 ## Fitur PWA (pasang aplikasi & offline)
 
@@ -246,7 +254,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` bila daftar app shell
-  berubah; halaman memakai versi 0.7.0 (Fase 7).
+  berubah; halaman memakai versi 0.8.0.
 
 ## Panel atas yang ringkas
 
@@ -286,6 +294,7 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
 | 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
 | 7 | PWA (manifest, service worker offline, kartu pasang aplikasi); uji perangkat Android fisik, performance | PWA **selesai**; uji Android fisik belum |
+| 8 | Sinkron real-time antarperangkat (Supabase Realtime broadcast + fallback polling) | **Selesai** |
 
 Tampilan Bulan menampilkan grid 6 minggu (Sen–Min) dengan jumlah kegiatan,
 titik warna profil, penanda hari ini/terpilih, dan ikon hari khusus. Ketuk
@@ -309,10 +318,11 @@ sebuah tanggal untuk membuka tampilan hari; tombol ‹/› melompat per bulan.
   menghapus data aplikasi.
 - Bila sinkron dipakai, metadata kode tersimpan di perangkat pada kunci
   `timeboxing-kids:supabase-sync` (kode, revisi, tombstone, bayangan sinkron
-  terakhir). Dokumen keluarga (profil, kegiatan, hari khusus, pengaturan bersama,
-  tombstone) dikirim ke Supabase project `quran-poems` lewat HTTPS; server hanya
-  menyimpan hash SHA-256 kode, bukan kodenya. Tanpa kode sinkron, tidak ada data
-  yang dikirim ke server.
+  terakhir, token topik realtime acak). Dokumen keluarga (profil, kegiatan, hari
+  khusus, pengaturan bersama, tombstone) dikirim ke Supabase project
+  `quran-poems` lewat HTTPS; server hanya menyimpan hash SHA-256 kode, bukan
+  kodenya. Kanal realtime hanya membawa nomor revisi, bukan isi data. Tanpa kode
+  sinkron, tidak ada data yang dikirim ke server.
 - **Cache PWA** hanya berisi berkas app shell (HTML/CSS/JS/ikon/`cities.json`) di
   Cache Storage `tbk-shell-*`; data keluarga tetap di LocalStorage dan tidak
   disalin ke cache service worker. Menghapus data situs di browser juga
@@ -356,6 +366,7 @@ time-boxing-for-kids/
     data-transfer.js      # ekspor/impor JSON, validasi, cadangan (Fase 6)
     supabase-sync.js      # Kode Sinkron: buat/gabung/gabung data/push, QR, share, scan
     sync-config.js        # URL project Supabase + publishable key (tanpa secret)
+    sync-realtime.js      # Klien WebSocket Realtime: notifikasi revisi, heartbeat, sambung ulang
     vendor/
       qrcode-generator/   # qrcode-generator 2.0.4 (MIT) — pembuat QR lokal
       qr-scanner/         # qr-scanner 1.4.2 (MIT) — pemindai QR + worker
@@ -596,6 +607,25 @@ bukan sekadar throttle jaringan.
 **Belum diuji:** pemasangan PWA nyata (iklan install Android Chrome, ikon di
 layar utama, mode standalone) pada perangkat Android/iOS fisik — verifikasi saat
 ini memakai Chrome headless dan emulasi.
+
+## Laporan pengujian sinkron real-time
+
+Diuji pada Chrome headless (viewport 500×900 @2, emulasi mobile) dengan dua
+profil browser terpisah (perangkat A & B), server statis lokal, dan Supabase
+hosted project `quran-poems` (migrasi `0007_tbk_sync_realtime.sql`). Ruang uji
+sudah dihapus lagi dari database.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 150 | Migrasi `0007`: `tbk_sync_create`/`tbk_sync_pull` mengembalikan token topik 32 hex; trigger menyiarkan event `broadcast`→`change` berisi nomor revisi saja setiap `revision` bertambah; probe WebSocket menerima broadcast setelah push | Lulus |
+| 151 | Dua perangkat: A membuat kode → WebSocket tersambung, status "Tersinkron real-time"; B bergabung (Gabungkan) → topik sama & tersambung; A menambah kegiatan → tampilan kalender B berubah otomatis ±1,3 detik tanpa membuka Pengaturan/fokus/polling; B mengubah judul → A menerima ±1,3 detik; revisi keduanya konvergen; tanpa exception console | Lulus |
+| 152 | B diemulasikan offline → status realtime `offline`; kembali online → tersambung ulang otomatis; perubahan berikutnya dari A tiba ±1,0 detik | Lulus |
+| 153 | Metadata lama tanpa `realtimeTopic`: reload memicu pull awal, mengambil topik dari server, dan tersambung real-time ±1,9 detik; push dari luar (RPC) tercermin di halaman ±0,4 detik lewat broadcast | Lulus |
+| 154 | Cache PWA `tbk-shell-v0.8.0-1` berisi 40 entri (termasuk `js/sync-realtime.js`), semuanya same-origin dan tanpa URL Supabase/Realtime; halaman tetap dimuat dari cache SW saat server statis dimatikan dengan data utuh; tanpa overflow horizontal di 500 px | Lulus |
+
+**Belum diuji:** sinkron real-time pada dua perangkat Android/iOS fisik
+(termasuk saat layar mati/background); verifikasi saat ini memakai dua profil
+Chrome headless dan emulasi offline/online.
 
 ## Deployment GitHub Pages
 

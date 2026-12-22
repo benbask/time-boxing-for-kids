@@ -13,13 +13,14 @@
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './sync-config.js';
 import { getData, replaceData, subscribe } from './state.js';
 import { normalizeData, SCHEMA_VERSION } from './storage.js';
+import { createSyncRealtime, isValidRealtimeTopic } from './sync-realtime.js';
 import { confirmAction, showToast } from './ui.js';
 
 export const SYNC_META_KEY = 'timeboxing-kids:supabase-sync';
 
 const RPC_TIMEOUT_MS = 15000;
 const POLL_INTERVAL_MS = 30000;
-const LOCAL_PUSH_DELAY_MS = 1000;
+const LOCAL_PUSH_DELAY_MS = 600;
 const MAX_SYNC_ATTEMPTS = 4;
 const ENTITY_KINDS = ['events', 'profiles', 'specialDays'];
 const SHARED_SETTING_KEYS = [
@@ -48,6 +49,14 @@ let qrScanner = null;
 let scanStarting = false;
 let lastBadScan = { data: '', at: 0 };
 let initialized = false;
+let realtimeStatus = 'disconnected';
+
+const realtime = createSyncRealtime({
+  url: SUPABASE_URL,
+  apiKey: SUPABASE_PUBLISHABLE_KEY,
+  onRevision: onRealtimeRevision,
+  onStatus: onRealtimeStatus,
+});
 
 class SyncError extends Error {}
 class CodeMissingError extends Error {}
@@ -70,7 +79,12 @@ function emptyMeta() {
     tombstones: emptyTombstones(),
     shadow: null,
     settingsUpdatedAt: null,
+    realtimeTopic: null,
   };
+}
+
+function realtimeTopicOf(source) {
+  return isValidRealtimeTopic(source?.realtime_topic) ? source.realtime_topic : null;
 }
 
 function isConnected() {
@@ -449,6 +463,7 @@ function loadMeta() {
       settingsUpdatedAt: typeof parsed.settingsUpdatedAt === 'string'
         ? parsed.settingsUpdatedAt
         : null,
+      realtimeTopic: isValidRealtimeTopic(parsed.realtimeTopic) ? parsed.realtimeTopic : null,
     };
   } catch (error) {
     console.warn('[sync] Metadata sinkron tidak dapat dibaca.', error);
@@ -486,6 +501,31 @@ function finishSync(revision, doc) {
   meta.settingsUpdatedAt = doc.settings?.updatedAt || meta.settingsUpdatedAt || null;
   meta.lastSyncedAt = nowIso();
   saveMeta();
+  syncRealtime();
+}
+
+function syncRealtime() {
+  if (!isConnected() || !meta.realtimeTopic) {
+    realtime.stop();
+    realtimeStatus = 'disconnected';
+    return;
+  }
+  realtime.start(meta.realtimeTopic);
+}
+
+function onRealtimeRevision(revision) {
+  if (!isConnected()) return;
+  if (revision <= meta.revision) return;
+  if (syncing) {
+    pendingSync = true;
+    return;
+  }
+  scheduleSync(0);
+}
+
+function onRealtimeStatus(status) {
+  realtimeStatus = status;
+  renderStatus();
 }
 
 /* ------------------------------------------------------------------- rpc --- */
@@ -551,6 +591,11 @@ function scheduleSync(delay = LOCAL_PUSH_DELAY_MS) {
 async function mergeRemoteAndPush(pulled, code) {
   if (meta.code !== code) return true;
   if (!pulled?.found) throw new CodeMissingError('Kode sinkron tidak ditemukan di server.');
+  const topic = realtimeTopicOf(pulled);
+  if (topic && meta.realtimeTopic !== topic) {
+    meta.realtimeTopic = topic;
+    saveMeta();
+  }
   const remoteDoc = normalizeRemoteDoc(pulled.doc);
   const revision = Number.isFinite(Number(pulled.revision)) ? Number(pulled.revision) : 0;
 
@@ -669,6 +714,8 @@ function dropSync(message = '') {
   window.clearTimeout(localTimer);
   localTimer = null;
   saveMeta();
+  syncRealtime();
+  realtimeStatus = 'disconnected';
   closeJoinDialog();
   closeShareDialog();
   closeScanDialog();
@@ -706,9 +753,11 @@ async function handleCreate() {
 
     meta = {
       ...metaForDoc(code, pushed.revision, build.doc, base),
+      realtimeTopic: realtimeTopicOf(created),
       lastSyncedAt: nowIso(),
     };
     saveMeta();
+    syncRealtime();
     setMessage('');
     setStatus('ok');
     renderSyncCard();
@@ -757,7 +806,12 @@ async function handleJoinCode(rawInput) {
     const localHasData = hasLocalData(getData());
 
     if (remoteHasData && localHasData) {
-      pendingChoice = { code, revision, doc: remoteDoc };
+      pendingChoice = {
+        code,
+        revision,
+        doc: remoteDoc,
+        realtimeTopic: realtimeTopicOf(pulled),
+      };
       setStatus('idle');
       openJoinDialog(remoteDoc);
       return;
@@ -766,9 +820,11 @@ async function handleJoinCode(rawInput) {
     if (remoteHasData) {
       meta = {
         ...metaForDoc(code, revision, remoteDoc),
+        realtimeTopic: realtimeTopicOf(pulled),
         lastSyncedAt: nowIso(),
       };
       saveMeta();
+      syncRealtime();
       applyingRemote = true;
       try {
         replaceData(dataFromRemoteDoc(remoteDoc, getData()));
@@ -785,8 +841,12 @@ async function handleJoinCode(rawInput) {
 
     // Remote masih kosong (mis. data awal belum sempat terunggah): perangkat
     // ini menjadi pengisi pertama, lalu sinkron biasa akan mendorong datanya.
-    meta = metaForDoc(code, revision, remoteDoc);
+    meta = {
+      ...metaForDoc(code, revision, remoteDoc),
+      realtimeTopic: realtimeTopicOf(pulled),
+    };
     saveMeta();
+    syncRealtime();
     setMessage('');
     setStatus('idle');
     renderSyncCard();
@@ -825,11 +885,15 @@ async function handleJoinChoice(mode) {
   setBusyState();
   try {
     const current = getData();
-    const baseMeta = metaForDoc(choice.code, choice.revision, choice.doc);
+    const baseMeta = {
+      ...metaForDoc(choice.code, choice.revision, choice.doc),
+      realtimeTopic: isValidRealtimeTopic(choice.realtimeTopic) ? choice.realtimeTopic : null,
+    };
 
     if (mode === 'replace') {
       meta = { ...baseMeta, lastSyncedAt: nowIso() };
       saveMeta();
+      syncRealtime();
       applyingRemote = true;
       try {
         replaceData(dataFromRemoteDoc(choice.doc, current));
@@ -857,6 +921,7 @@ async function handleJoinChoice(mode) {
     const merged = mergeDocs(localDoc, choice.doc, current);
     meta = baseMeta;
     saveMeta();
+    syncRealtime();
     applyingRemote = true;
     try {
       if (!sameLocalData(getData(), merged.data)) replaceData(merged.data);
@@ -1182,8 +1247,10 @@ function renderStatus() {
       break;
     case 'ok':
       text = meta.lastSyncedAt
-        ? `Tersinkron · ${formatLastSynced(meta.lastSyncedAt)}`
-        : 'Tersinkron.';
+        ? (realtimeStatus === 'connected'
+          ? `Tersinkron real-time · ${formatLastSynced(meta.lastSyncedAt)}`
+          : `Tersinkron · ${formatLastSynced(meta.lastSyncedAt)}`)
+        : (realtimeStatus === 'connected' ? 'Tersinkron real-time.' : 'Tersinkron.');
       break;
     case 'offline':
       text = 'Offline — perubahan akan dikirim saat internet tersedia.';
@@ -1200,6 +1267,7 @@ function renderStatus() {
   }
   els.statusLine.textContent = text;
   els.statusLine.dataset.state = syncStatus.state;
+  els.statusLine.dataset.realtime = realtimeStatus;
 }
 
 function renderControls() {
@@ -1399,6 +1467,10 @@ export function initSupabaseSync() {
   meta = loadMeta();
   wireEvents();
   subscribe(onLocalStateChange);
+  if (isConnected()) {
+    syncRealtime();
+    if (navigator.onLine !== false && initialJoin === null) scheduleSync(0);
+  }
 
   window.addEventListener('online', () => {
     if (!isConnected()) return;
