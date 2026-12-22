@@ -622,6 +622,7 @@ sudah dihapus lagi dari database.
 | 152 | B diemulasikan offline → status realtime `offline`; kembali online → tersambung ulang otomatis; perubahan berikutnya dari A tiba ±1,0 detik | Lulus |
 | 153 | Metadata lama tanpa `realtimeTopic`: reload memicu pull awal, mengambil topik dari server, dan tersambung real-time ±1,9 detik; push dari luar (RPC) tercermin di halaman ±0,4 detik lewat broadcast | Lulus |
 | 154 | Cache PWA `tbk-shell-v0.8.0-1` berisi 40 entri (termasuk `js/sync-realtime.js`), semuanya same-origin dan tanpa URL Supabase/Realtime; halaman tetap dimuat dari cache SW saat server statis dimatikan dengan data utuh; tanpa overflow horizontal di 500 px | Lulus |
+| 155 | Live produksi (`?v=c025796`, HTTPS, dua profil Chrome headless): SW mengontrol di scope `/time-boxing-for-kids/` dengan cache `tbk-shell-v0.8.0-1` 40 entri (termasuk `sync-realtime.js`), import map 27 modul, semua request ber-`?v=c025796`; A membuat kode & B bergabung → keduanya "Tersinkron real-time"; A menambah kegiatan → kalender B berubah otomatis ±0,8 detik; B mengubah judul → A menerima ±1,0 detik; revisi konvergen, footer terlihat, tanpa overflow, tanpa exception | Lulus |
 
 **Belum diuji:** sinkron real-time pada dua perangkat Android/iOS fisik
 (termasuk saat layar mati/background); verifikasi saat ini memakai dua profil
