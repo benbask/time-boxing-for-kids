@@ -590,6 +590,8 @@ bukan sekadar throttle jaringan.
 | 145 | Pembaruan (salinan repo, `CACHE_VERSION` → `v0.7.0-2` + penanda di index): `registration.update()` memicu status "Versi baru tersedia", tombol "Muat ulang" 44 px (tombol pasang disembunyikan), toast; cache baru terpasang | Lulus |
 | 146 | Klik "Muat ulang": halaman memuat index v2 (penanda ada), cache lama dihapus (hanya `v0.7.0-2`), status pembaruan hilang | Lulus |
 | 147 | Mode `standalone` (stub `matchMedia`): kartu melaporkan sudah terpasang, tanpa tombol pasang; UA iPhone tanpa `beforeinstallprompt` menampilkan petunjuk "Tambahkan ke Layar Utama"; tanpa overflow 500 px | Lulus |
+| 148 | Live produksi: manifest HTTP 200 `application/manifest+json`, CDP tanpa error, `Page.getInstallabilityErrors` kosong; `start_url`/`scope`/`id` resolve ke `https://benbask.github.io/time-boxing-for-kids/`; 4 ikon PNG 192/512 (`any` + `maskable`) 200 `image/png` dengan dimensi sesuai; `apple-touch-icon` 180×180 | Lulus |
+| 149 | Live produksi (`?v=0210da1`, HTTPS): service worker aktif & mengontrol halaman di scope `/time-boxing-for-kids/`; cache `tbk-shell-v0.7.0-1` berisi 39 entri semuanya di subpath dan tanpa URL Supabase; import map 26 modul (termasuk `pwa.js`, `city-data.js`, vendor QR) ber-`?v=`, semua request JS/CSS/data halaman ber-`?v=`; kartu PWA "offline ready", tombol Pasang 44 px muncul alami, klik sintetis accepted → status terpasang + toast; tanpa overflow 500 px; reload kedua tetap dikontrol SW dengan data 5 profil/7 kegiatan | Lulus |
 
 **Belum diuji:** pemasangan PWA nyata (iklan install Android Chrome, ikon di
 layar utama, mode standalone) pada perangkat Android/iOS fisik — verifikasi saat
