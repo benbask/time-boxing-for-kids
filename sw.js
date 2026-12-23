@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'tbk-shell-';
-const CACHE_VERSION = 'v0.8.5-1';
+const CACHE_VERSION = 'v0.8.6-1';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [

@@ -764,7 +764,7 @@ One coordinate system for the whole day: the canvas is exactly 24 × `--hour-hei
 - Tap/click empty area on the time canvas → creates a 30-minute block at the snapped time (10-min interval from settings, default 10). Minimum duration 10 min.
 - Drag middle of a block → move (preserves duration). Snaps to interval.
 - Drag top/bottom resize handle → change start or end. Snaps to interval, enforces 10-min minimum.
-- Tap a block or its pencil button → opens event editor dialog (title, participants checkboxes, notes). Save/Delete actions live here.
+- Tap a block or its pencil button → opens event editor dialog (title, participants checkboxes, notes). Save/Delete actions live here. Opening the dialog focuses the dialog container itself (`tabindex="-1"`, no outline), never the title input or notes textarea, so mobile browsers do not raise the soft keyboard until the user taps a field; the title is not auto-selected. Validation on save with an empty title still focuses the title input.
 - All gestures use **Pointer Events** (mouse, touch, pen, stylus). `touch-action: pan-y pinch-zoom` on `.event-block` and `.event-resize`, so a vertical swipe over a block still scrolls the timeline and page pinch-zoom stays available.
 - During gesture: block gets `is-gesturing` class (shadow, z-index), resize handles visible, edit button hidden, live time and duration labels update.
 - Click suppression: `suppressClickUntil` (500 ms) is set only after a **real** move/resize (or after a swipe is recognised), so a plain tap or mouse click still opens the editor.
@@ -1092,7 +1092,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.5-1`, cache name `tbk-shell-v0.8.5-1`. On `install` all 40 entries of
+  `v0.8.6-1`, cache name `tbk-shell-v0.8.6-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

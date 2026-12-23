@@ -50,8 +50,9 @@ export function openEventEditor(eventId) {
   renderProfileOptions(data.profiles, event.profileIds);
 
   els.dialog.showModal();
-  els.title.focus();
-  els.title.select();
+  // Focus the dialog itself, never the title input: opening the editor on a
+  // phone must not pop the soft keyboard before the user taps a field.
+  els.dialog.focus({ preventScroll: true });
 }
 
 function handleSubmit(event) {

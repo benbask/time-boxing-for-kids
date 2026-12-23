@@ -1148,6 +1148,9 @@ button { cursor: pointer; }
 
 .event-dialog { width: min(480px, calc(100vw - 32px)); }
 
+/* The dialog receives initial focus so phones do not open the keyboard. */
+.event-dialog:focus { outline: none; }
+
 .event-dialog-time {
   margin-top: 2px;
   font-size: 0.82rem;

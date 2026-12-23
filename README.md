@@ -137,6 +137,10 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Trackpad**: pinch (ctrl + wheel) melakukan hal yang sama di desktop.
 - **Tombol "Zoom …%"** muncul saat skala bukan 100% untuk kembali ke normal.
 - Ketuk blok → editor kegiatan; ketuk judul hari → tampilan hari.
+- Membuka editor kegiatan tidak langsung memfokuskan kolom nama kegiatan:
+  fokus awal ada pada dialog itu sendiri, jadi keyboard layar Android tidak
+  langsung muncul. Kolom nama baru aktif saat diketuk (atau saat Simpan
+  menolak nama kosong), dan judul tidak otomatis terseleksi.
 - Kegiatan milik profil yang disembunyikan tetap mengikuti aturan visibilitas
   yang sama seperti tampilan hari.
 
@@ -272,7 +276,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.5.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.6.
 
 ## Panel atas yang ringkas
 
