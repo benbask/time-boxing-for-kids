@@ -770,11 +770,15 @@ function bindEvents() {
 }
 
 function startClock() {
-  window.setInterval(() => {
-    if (document.hidden) return;
-    refreshNowIndicator(getData());
-    renderTodayIcon();
-  }, 10000);
+  const tick = () => {
+    if (!document.hidden) {
+      refreshNowIndicator(getData());
+      renderTodayIcon();
+    }
+    // Selaraskan tick ke awal detik berikutnya agar label detik tidak terlambat.
+    window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+  };
+  tick();
 }
 
 function init() {

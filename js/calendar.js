@@ -138,10 +138,11 @@ function renderBlock(block) {
 /** Posisi vertikal garis waktu sekarang (dengan pecahan detik agar mulus). */
 function nowPlacement() {
   const now = new Date();
-  const minutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const seconds = now.getSeconds() + now.getMilliseconds() / 1000;
+  const minutes = now.getHours() * 60 + now.getMinutes() + seconds / 60;
   return {
     top: `${((minutes / 1440) * 100).toFixed(4)}%`,
-    label: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+    label: `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`,
   };
 }
 
@@ -267,7 +268,6 @@ function dayViewMarkup(data, layout) {
         </div>
         <div class="timeline-legend">
           <div class="legend-items">
-            <span class="legend-item"><span class="dot" style="--dot-color:var(--now)"></span> Waktu sekarang</span>
             ${prayerMarkers ? '<span class="legend-item"><span class="prayer-legend-mark" aria-hidden="true"></span> Waktu shalat</span>' : ''}
             <span class="legend-item"><span class="shared-marks" aria-hidden="true">👥</span> <span class="legend-long">Kegiatan bersama tampil satu kali</span><span class="legend-short">Kegiatan bersama</span></span>
             ${layout.conflictCount > 0 ? '<span class="legend-item legend-conflict"><span aria-hidden="true">⚠</span> <span class="legend-long">Peserta bentrok</span><span class="legend-short">Bentrok</span></span>' : ''}

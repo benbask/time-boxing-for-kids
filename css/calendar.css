@@ -787,13 +787,6 @@
   gap: 5px;
 }
 
-.legend-item .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--dot-color, var(--primary));
-}
-
 .legend-item .shared-marks {
   letter-spacing: -2px;
 }

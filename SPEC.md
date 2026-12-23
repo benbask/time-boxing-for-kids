@@ -883,11 +883,15 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   legend item appears only when markers are on.
 - Current-time indicator: Day renders `.now-line` inside `.event-layer` and Week
   renders `.week-now` inside today's `.week-col-track`, both positioned by
-  `nowPlacement()` as a fraction of the day including seconds. `refreshNowIndicator`
-  (called on focus, visibility change, and a 10 s `startClock` tick while visible)
+  `nowPlacement()` as a fraction of the day including seconds and fractional
+  seconds. The Day line's `.now-label` shows `HH:mm:ss`. `refreshNowIndicator`
+  (called on focus, visibility change, and a 1 s `startClock` tick aligned to the
+  next second while visible)
   updates the existing Day line's `top` and `.now-label` in place, inserts the
   line if missing for today, removes it on other dates, and moves `.week-now`
-  markers in Week view without re-rendering the calendar.
+  markers in Week view without re-rendering the calendar. The timeline legend
+  intentionally has no "Waktu sekarang" item or red dot, because the line's own
+  time label already identifies it.
 - Scope note: markers render in **Day and Week**. Week shows one set of lines
   across all seven columns, calculated for the selected date, with compact
   name-only balloons (full `name · HH:mm` in the title tooltip) that use the same
@@ -1071,7 +1075,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.1-1`, cache name `tbk-shell-v0.8.1-1`. On `install` all 40 entries of
+  `v0.8.2-1`, cache name `tbk-shell-v0.8.2-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
