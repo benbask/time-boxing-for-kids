@@ -881,6 +881,13 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   an overlap when no free gap exists, and re-runs on zoom, resize and re-render.
   The markers are `aria-hidden`, never draggable/resizable, and a matching
   legend item appears only when markers are on.
+- Current-time indicator: Day renders `.now-line` inside `.event-layer` and Week
+  renders `.week-now` inside today's `.week-col-track`, both positioned by
+  `nowPlacement()` as a fraction of the day including seconds. `refreshNowIndicator`
+  (called on focus, visibility change, and a 10 s `startClock` tick while visible)
+  updates the existing Day line's `top` and `.now-label` in place, inserts the
+  line if missing for today, removes it on other dates, and moves `.week-now`
+  markers in Week view without re-rendering the calendar.
 - Scope note: markers render in **Day and Week**. Week shows one set of lines
   across all seven columns, calculated for the selected date, with compact
   name-only balloons (full `name · HH:mm` in the title tooltip) that use the same
@@ -1064,7 +1071,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.0-1`, cache name `tbk-shell-v0.8.0-1`. On `install` all 40 entries of
+  `v0.8.1-1`, cache name `tbk-shell-v0.8.1-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

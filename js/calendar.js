@@ -135,12 +135,22 @@ function renderBlock(block) {
     </article>`;
 }
 
+/** Posisi vertikal garis waktu sekarang (dengan pecahan detik agar mulus). */
+function nowPlacement() {
+  const now = new Date();
+  const minutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  return {
+    top: `${((minutes / 1440) * 100).toFixed(4)}%`,
+    label: `${pad2(now.getHours())}:${pad2(now.getMinutes())}`,
+  };
+}
+
 function nowLineMarkup(dateKey) {
   if (dateKey !== todayKey()) return '';
-  const minutes = nowMinutes();
+  const { top, label } = nowPlacement();
   return `
-    <div class="now-line" style="top:${((minutes / 1440) * 100).toFixed(4)}%">
-      <span class="now-label">${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}</span>
+    <div class="now-line" style="top:${top}">
+      <span class="now-label">${label}</span>
     </div>`;
 }
 
@@ -313,7 +323,7 @@ function weekColumn(day, dateKey) {
   ].filter(Boolean).join(' ');
 
   const now = day.isToday
-    ? `<div class="week-now" style="top:${((nowMinutes() / 1440) * 100).toFixed(4)}%"><span></span></div>`
+    ? `<div class="week-now" style="top:${nowPlacement().top}"><span></span></div>`
     : '';
 
   return `
@@ -529,19 +539,35 @@ export function renderCalendar(stage, data) {
   previousDateKey = dateKey;
 }
 
-/** Repaint only the current-time marker (called once a minute). */
+/** Geser garis waktu sekarang tanpa merender ulang kalender. */
 export function refreshNowIndicator(data) {
-  const canvas = document.querySelector('#calendarStage .time-canvas');
-  if (!canvas) return;
-  const existing = canvas.querySelector('.now-line');
-  const markup = nowLineMarkup(data.settings.selectedDate);
-  if (!markup) {
-    existing?.remove();
-    return;
+  const stage = document.getElementById('calendarStage');
+  if (!stage) return;
+  const view = data.settings.currentView;
+  const dateKey = data.settings.selectedDate;
+  const { top, label } = nowPlacement();
+
+  if (view === 'day' && dateKey === todayKey()) {
+    const layer = stage.querySelector('.event-layer');
+    let line = stage.querySelector('.event-layer .now-line');
+    if (!line && layer) {
+      layer.insertAdjacentHTML('beforeend', nowLineMarkup(dateKey));
+      line = layer.querySelector('.now-line');
+    }
+    if (line) {
+      line.style.top = top;
+      const labelEl = line.querySelector('.now-label');
+      if (labelEl) labelEl.textContent = label;
+    }
+  } else {
+    stage.querySelectorAll('.now-line').forEach((line) => line.remove());
   }
-  if (existing) {
-    existing.outerHTML = markup.trim();
-    return;
+
+  if (view === 'week') {
+    stage.querySelectorAll('.week-now').forEach((marker) => {
+      marker.style.top = top;
+    });
+  } else {
+    stage.querySelectorAll('.week-now').forEach((marker) => marker.remove());
   }
-  canvas.querySelector('.event-layer')?.insertAdjacentHTML('beforeend', markup);
 }

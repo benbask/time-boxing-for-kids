@@ -774,7 +774,7 @@ function startClock() {
     if (document.hidden) return;
     refreshNowIndicator(getData());
     renderTodayIcon();
-  }, 30000);
+  }, 10000);
 }
 
 function init() {

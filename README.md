@@ -46,7 +46,8 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Satu timeline bersama** untuk seluruh keluarga (bukan kolom per anggota),
   dengan warna profil, penanda peserta, dan kegiatan bersama yang hanya muncul
   sekali.
-- **Indikator waktu sekarang** pada tampilan hari ini.
+- **Indikator waktu sekarang** pada tampilan hari ini, diperbarui otomatis
+  setiap 10 detik (tampilan Hari dan Minggu) tanpa reload.
 - **Penyimpanan otomatis** ke LocalStorage setiap perubahan berhasil.
 - **Empat tema**: Sky & Mint, Candy, Lavender, Nature.
 - **Mode Fokus**: dari menu `⋯` di bar profil, satu ketukan menyembunyikan
@@ -254,7 +255,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` bila daftar app shell
-  berubah; halaman memakai versi 0.8.0.
+  berubah; halaman memakai versi 0.8.1.
 
 ## Panel atas yang ringkas
 
@@ -627,6 +628,12 @@ sudah dihapus lagi dari database.
 **Belum diuji:** sinkron real-time pada dua perangkat Android/iOS fisik
 (termasuk saat layar mati/background); verifikasi saat ini memakai dua profil
 Chrome headless dan emulasi offline/online.
+
+### Perbaikan indikator waktu sekarang
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 156 | Garis waktu sekarang tampil di `.event-layer`; jam palsu 15:42:30 menggeser `top` ke 65,4514% dan label ke 15:42 pada elemen yang sama tanpa duplikat; penanda Minggu pukul 16:05 bergeser ke 67,0139%; garis hilang di tanggal lain dan kembali saat hari ini dipilih; tick otomatis 10 detik menggeser posisi garis (33,4942% → 33,5035%) tanpa reload; label mengikuti jam lokal; tanpa overflow 500 px dan tanpa exception | Lulus |
 
 ## Deployment GitHub Pages
 
