@@ -634,6 +634,7 @@ Chrome headless dan emulasi offline/online.
 | # | Pengujian | Hasil |
 | --- | --- | --- |
 | 156 | Garis waktu sekarang tampil di `.event-layer`; jam palsu 15:42:30 menggeser `top` ke 65,4514% dan label ke 15:42 pada elemen yang sama tanpa duplikat; penanda Minggu pukul 16:05 bergeser ke 67,0139%; garis hilang di tanggal lain dan kembali saat hari ini dipilih; tick otomatis 10 detik menggeser posisi garis (33,4942% → 33,5035%) tanpa reload; label mengikuti jam lokal; tanpa overflow 500 px dan tanpa exception | Lulus |
+| 157 | Live produksi (`?v=763ed4a`, HTTPS): cache SW `tbk-shell-v0.8.1-1` 40 entri same-origin tanpa URL Supabase, import map 27 modul ber-`?v=`; garis waktu sekarang tampil, lompatan jam palsu ke 18:30:15 menggeser ke 77,1007% dengan label 18:30, dan tick otomatis 10 detik menggeser posisi ke 33,6655% dengan label 08:04; tanpa overflow 500 px dan tanpa exception | Lulus |
 
 ## Deployment GitHub Pages
 
