@@ -1078,7 +1078,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.3-1`, cache name `tbk-shell-v0.8.3-1`. On `install` all 40 entries of
+  `v0.8.4-1`, cache name `tbk-shell-v0.8.4-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
@@ -1086,15 +1086,21 @@ after reload fills it in).
   `sync-realtime.js`), vendored
   QR libraries, `data/cities.json`, favicon, and all five PNG icons; a missing
   entry fails install. On `activate`, older `tbk-shell-*` caches are deleted and
-  `clients.claim()` is called. Fetch handling only intercepts same-origin `GET`
-  requests without a `Range` header and never `sw.js`; cross-origin requests
-  (Supabase REST/RPC, WhatsApp links, etc.) bypass the worker untouched and no
-  API response is ever cached. Same-origin requests use **network-first**: a
-  successful basic response is stored (navigations under `index.html`; other
-  URLs keyed without query so `?v=` does not duplicate entries) and returned;
-  network failure falls back to cache, navigations fall back to cached
-  `index.html` (or a small 503 offline HTML page if never cached), other misses
-  return 504. A `SKIP_WAITING` message lets the page activate a waiting worker.
+  `clients.claim()` is called. If at least one older cache existed (an update,
+  not a first install), every window client inside the scope is then navigated
+  to its current URL via `client.navigate(...)`, so open tabs auto-reload even
+  when their page script predates the auto-reload logic. Fetch handling only
+  intercepts same-origin `GET` requests without a `Range` header and never
+  `sw.js`; cross-origin requests (Supabase REST/RPC, WhatsApp links, etc.)
+  bypass the worker untouched and no API response is ever cached. Same-origin
+  requests use **network-first** with `fetch(request, { cache: 'no-cache' })` so
+  online responses are revalidated and stale HTTP-cached assets cannot stick
+  even behind an old `?v=` URL: a successful basic response is stored
+  (navigations under `index.html`; other URLs keyed without query so `?v=`
+  does not duplicate entries) and returned; network failure falls back to
+  cache, navigations fall back to cached `index.html` (or a small 503 offline
+  HTML page if never cached), other misses return 504. A `SKIP_WAITING` message
+  lets the page activate a waiting worker.
 - **Registration & install UI** (`js/pwa.js`, `initPwa()` called from
   `js/app.js` after sync init): registers `sw.js` with scope `./` and
   `updateViaCache: 'none'` when `serviceWorker` exists and the context is
@@ -1109,13 +1115,23 @@ after reload fills it in).
   dismissed → note that install can be retried from the browser menu. Without a
   prompt the card shows platform guidance (iOS Safari: Bagikan → Tambahkan ke
   Layar Utama; Android Chrome: menu ⋮ → Instal aplikasi / Tambahkan ke layar
-  utama; desktop: install icon or browser menu). On an update, the status says
-  "Versi baru tersedia" with an 44 px **Muat ulang** button (install button
-  hidden) plus a toast; post-update pages show the normal status again. In
-  standalone mode the card reports the app is running as an app and shows no
-  install actions. `pwaCard.dataset` (`standalone`, `installable`, `installed`,
-  `update`, `offline` ∈ pending/ready/unavailable) exposes state for tests and
-  styling; initial status markup is replaced on boot.
+  utama; desktop: install icon or browser menu). Updates are automatic: on a
+  later `controllerchange` the page reloads itself (a 700 ms timer is the
+  fallback if the worker's `client.navigate` does not unload it first) after
+  fetching the latest `app-version` and navigating to `?v=<latest>`; the
+  fallback timer for a version mismatch is 150 ms. Independently, the module
+  reads `APP_VERSION` from `<meta name="app-version">` and fetches
+  `index.html` with `cache: 'no-store'` on boot (after 800 ms), on
+  `visibilitychange` to visible, on window `focus`, on `online`, and every 5
+  minutes (10 s throttle, skipped while hidden/offline). If the fetched version
+  differs, the page auto-reloads. A 6 s `sessionStorage` cooldown prevents
+  reload loops; only when it blocks a reload does the card fall back to "Versi
+  baru tersedia" with the 44 px **Muat ulang** button (install button hidden).
+  Post-update pages show the normal status again with `pwaCard.dataset.update`
+  `false`. In standalone mode the card reports the app is running as an app and
+  shows no install actions. `pwaCard.dataset` (`standalone`, `installable`,
+  `installed`, `update`, `offline` ∈ pending/ready/unavailable) exposes state
+  for tests and styling; initial status markup is replaced on boot.
 - **Asset versioning**: the `?v=` import map now includes every module loaded
   through relative specifiers: app, calendar, city-data, conflicts,
   data-transfer, event-editor, event-interactions, layout-engine, navigation,

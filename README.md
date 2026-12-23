@@ -252,15 +252,19 @@ dipakai saat tidak ada internet.
   (mis. Safari iOS), kartu menampilkan petunjuk manual (Bagikan → Tambahkan ke
   Layar Utama). Dalam mode `standalone` kartu menyatakan aplikasi sudah
   terpasang tanpa menampilkan tombol pemasangan.
-- **Pembaruan**: service worker baru mengambil alih (`skipWaiting` +
-  `clients.claim`); halaman lama menampilkan status "Versi baru tersedia" dan
-  tombol **Muat ulang** (toast juga muncul). Setelah dimuat ulang, HTML dan
-  aset terbaru dilayani dan cache lama sudah dihapus.
+- **Pembaruan otomatis**: service worker baru mengambil alih (`skipWaiting` +
+  `clients.claim`), menghapus cache lama, lalu memuat ulang semua jendela
+  aplikasi yang terbuka. Halaman juga memuat ulang sendiri saat
+  `controllerchange` dan mencocokkan `<meta name="app-version">` dengan
+  `index.html` terbaru di server saat dibuka, kembali difokuskan, online, dan
+  tiap 5 menit; bila versi tidak cocok, halaman langsung diarahkan ke
+  `?v=<versi terbaru>` tanpa perlu mengetuk tombol. Pengaman 6 detik mencegah
+  reload beruntun; bila terpicu, baru tombol **Muat ulang** cadangan tampil.
 - **Batas**: kunjungan pertama tetap butuh internet; mode offline hanya untuk
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
-- **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` bila daftar app shell
-  berubah; halaman memakai versi 0.8.3.
+- **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.4.
 
 ## Panel atas yang ringkas
 
@@ -687,8 +691,9 @@ PWA dilayani dari root repo yang sama (`manifest.webmanifest`, `sw.js`,
 `assets/icons/`) sehingga di GitHub Pages `start_url`/`scope` `./` otomatis
 menjadi `/time-boxing-for-kids/`. Service worker memakai network-first untuk
 same-origin, jadi perubahan di branch `main` langsung terpakai saat perangkat
-online. Bila daftar `APP_SHELL` di `sw.js` berubah, naikkan `CACHE_VERSION` agar
-pengguna lama melihat tombol "Muat ulang" dan cache lama dibersihkan.
+online. Bila daftar `APP_SHELL` di `sw.js` berubah, naikkan `CACHE_VERSION` di
+`sw.js` dan `app-version` di `index.html`; service worker baru akan menghapus
+cache lama dan memuat ulang semua jendela aplikasi yang terbuka secara otomatis.
 
 ## Catatan pengembangan
 

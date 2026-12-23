@@ -4,14 +4,27 @@
  * Pemasangan memakai mekanisme browser (beforeinstallprompt di Chromium).
  * Bila browser tidak menyediakan prompt, kartu menampilkan langkah manual
  * (mis. Safari iOS: Bagikan → Tambahkan ke Layar Utama).
+ *
+ * Pembaruan versi berjalan otomatis: service worker baru mengambil alih,
+ * halaman dimuat ulang sendiri, dan versi halaman dicocokkan dengan server
+ * saat aplikasi dibuka kembali/difokuskan.
  */
 
 import { showToast } from './ui.js';
 
 const INSTALLED_TOAST = 'Aplikasi dipasang. Buka dari layar utama.';
 const UPDATE_STATUS = 'Versi baru tersedia. Ketuk "Muat ulang" untuk memakai versi terbaru.';
+const AUTO_UPDATE_STATUS = 'Versi baru ditemukan. Memuat ulang otomatis…';
 const DEFAULT_STATUS = 'Pasang aplikasi agar bisa dibuka dari layar utama dan tetap jalan saat offline.';
 const DISMISSED_STATUS = 'Pemasangan dibatalkan. Kamu bisa memasangnya lewat menu browser kapan saja.';
+const AUTO_RELOAD_KEY = 'timeboxing-kids:auto-reload-at';
+const AUTO_RELOAD_COOLDOWN_MS = 6000;
+const CONTROLLER_RELOAD_FALLBACK_MS = 700;
+const MISMATCH_RELOAD_DELAY_MS = 150;
+const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const VERSION_FETCH_TIMEOUT_MS = 2500;
+const UPDATE_CHECK_THROTTLE_MS = 10000;
+const APP_VERSION = document.querySelector('meta[name="app-version"]')?.content?.trim() || '';
 
 const els = {};
 let deferredPrompt = null;
@@ -19,9 +32,14 @@ let installedThisSession = false;
 let dismissedThisSession = false;
 let installBusy = false;
 let updateAvailable = false;
+let autoReloading = false;
+let pendingReloadTimer = null;
 let swReady = false;
 let swFailed = false;
 let hadController = false;
+let swRegistration = null;
+let versionCheckInFlight = false;
+let lastUpdateCheckAt = 0;
 
 function cacheEls() {
   els.card = document.getElementById('pwaCard');
@@ -82,14 +100,16 @@ function renderInstall() {
   if (!els.card || !els.status) return;
   const standalone = isStandalone();
   const capable = pwaCapable();
-  const showInstall = Boolean(deferredPrompt) && !standalone && !installedThisSession && !installBusy && !updateAvailable;
-  const showReload = updateAvailable;
+  const showInstall = Boolean(deferredPrompt) && !standalone && !installedThisSession && !installBusy && !updateAvailable && !autoReloading;
+  const showReload = updateAvailable && !autoReloading;
   const showActions = showInstall || showReload;
 
   let status = DEFAULT_STATUS;
   let hint = '';
 
-  if (updateAvailable) {
+  if (autoReloading) {
+    status = AUTO_UPDATE_STATUS;
+  } else if (updateAvailable) {
     status = UPDATE_STATUS;
   } else if (standalone) {
     status = 'Aplikasi sudah terpasang dan sedang dibuka dalam mode aplikasi.';
@@ -128,7 +148,7 @@ function renderInstall() {
   els.card.dataset.standalone = standalone ? 'true' : 'false';
   els.card.dataset.installable = deferredPrompt ? 'true' : 'false';
   els.card.dataset.installed = installedThisSession || standalone ? 'true' : 'false';
-  els.card.dataset.update = updateAvailable ? 'true' : 'false';
+  els.card.dataset.update = updateAvailable || autoReloading ? 'true' : 'false';
   if (!swReady) {
     els.card.dataset.offline = !capable || swFailed ? 'unavailable' : 'pending';
   }
@@ -158,8 +178,121 @@ async function handleInstallClick() {
   }
 }
 
-function handleReloadClick() {
+function readAutoReloadStamp() {
+  try {
+    return Number(window.sessionStorage.getItem(AUTO_RELOAD_KEY) || 0);
+  } catch (error) {
+    return 0;
+  }
+}
+
+function writeAutoReloadStamp() {
+  try {
+    window.sessionStorage.setItem(AUTO_RELOAD_KEY, String(Date.now()));
+  } catch (error) {
+    /* sessionStorage tidak tersedia: tetap lanjut muat ulang. */
+  }
+}
+
+function parseAppVersion(html) {
+  const match = /<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i.exec(html);
+  return match ? match[1].trim() : '';
+}
+
+async function fetchLatestVersion() {
+  try {
+    const url = new URL('../index.html', import.meta.url);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), VERSION_FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) return '';
+      return parseAppVersion(await response.text());
+    } finally {
+      window.clearTimeout(timer);
+    }
+  } catch (error) {
+    return '';
+  }
+}
+
+function reloadToVersion(version) {
+  if (version) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('v', version);
+      window.location.replace(url.href);
+      return;
+    } catch (error) {
+      /* URL tidak bisa diubah: pakai reload biasa. */
+    }
+  }
   window.location.reload();
+}
+
+async function performAutoReload() {
+  const latest = await fetchLatestVersion();
+  reloadToVersion(latest);
+}
+
+function requestAutoReload(targetVersion = '', delayMs = CONTROLLER_RELOAD_FALLBACK_MS) {
+  if (autoReloading) return;
+  if (Date.now() - readAutoReloadStamp() < AUTO_RELOAD_COOLDOWN_MS) {
+    // Jangan muat ulang berulang-ulang bila versi masih tidak cocok setelah reload.
+    updateAvailable = true;
+    renderInstall();
+    return;
+  }
+  autoReloading = true;
+  updateAvailable = false;
+  renderInstall();
+  writeAutoReloadStamp();
+  window.clearTimeout(pendingReloadTimer);
+  // Service worker baru biasanya sudah menavigasi klien lebih dulu; timer ini
+  // cadangan agar halaman tetap otomatis memuat ulang bila itu tidak terjadi.
+  pendingReloadTimer = window.setTimeout(() => {
+    if (targetVersion) reloadToVersion(targetVersion);
+    else performAutoReload();
+  }, delayMs);
+}
+
+function handleReloadClick() {
+  performAutoReload();
+}
+
+async function checkForNewerVersion(force = false) {
+  if (!APP_VERSION || versionCheckInFlight || autoReloading) return;
+  if (navigator.onLine === false) return;
+  const now = Date.now();
+  if (!force && now - lastUpdateCheckAt < UPDATE_CHECK_THROTTLE_MS) return;
+  lastUpdateCheckAt = now;
+  versionCheckInFlight = true;
+  try {
+    const latest = await fetchLatestVersion();
+    if (latest && latest !== APP_VERSION) {
+      requestAutoReload(latest, MISMATCH_RELOAD_DELAY_MS);
+    }
+  } finally {
+    versionCheckInFlight = false;
+  }
+}
+
+function startVersionWatch() {
+  const runChecks = () => {
+    if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
+    const now = Date.now();
+    if (now - lastUpdateCheckAt < UPDATE_CHECK_THROTTLE_MS) return;
+    lastUpdateCheckAt = now;
+    swRegistration?.update().catch(() => {});
+    checkForNewerVersion(true);
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') runChecks();
+  });
+  window.addEventListener('focus', runChecks);
+  window.addEventListener('online', runChecks);
+  window.setInterval(runChecks, VERSION_CHECK_INTERVAL_MS);
+  window.setTimeout(() => checkForNewerVersion(true), 800);
 }
 
 function bindInstallUi() {
@@ -198,6 +331,7 @@ async function registerServiceWorker() {
       scope: scopeUrl.href,
       updateViaCache: 'none',
     });
+    swRegistration = registration;
 
     if (registration.active || navigator.serviceWorker.controller) setSwReady();
 
@@ -208,9 +342,7 @@ async function registerServiceWorker() {
         setSwReady();
         return;
       }
-      updateAvailable = true;
-      renderInstall();
-      showToast('Versi baru tersedia. Muat ulang aplikasi untuk memakai versi terbaru.', { duration: 4200 });
+      requestAutoReload();
     });
 
     const applyWaiting = (worker) => {
@@ -225,11 +357,7 @@ async function registerServiceWorker() {
       });
     });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-        registration.update().catch(() => {});
-      }
-    });
+    startVersionWatch();
   } catch (error) {
     swFailed = true;
     renderInstall();

@@ -11,7 +11,7 @@
  */
 
 const CACHE_PREFIX = 'tbk-shell-';
-const CACHE_VERSION = 'v0.8.3-1';
+const CACHE_VERSION = 'v0.8.4-1';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -82,13 +82,33 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  let clientsToReload = [];
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys
-      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-      .map((key) => caches.delete(key)));
+    const oldCaches = keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+    await Promise.all(oldCaches.map((key) => caches.delete(key)));
     await self.clients.claim();
-  })());
+    // Saat ini pembaruan (bukan pemasangan pertama), kumpulkan jendela aplikasi
+    // agar bisa dimuat ulang otomatis setelah aktivasi selesai.
+    if (oldCaches.length > 0) {
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      clientsToReload = clients.filter((client) => client.url.startsWith(SCOPE_URL));
+    }
+  })().then(() => {
+    if (!clientsToReload.length) return;
+    // Navigasi harus dijadwalkan setelah service worker benar-benar aktif;
+    // memanggil client.navigate() di dalam waitUntil aktivasi bisa menunggu
+    // fetch yang dilayani service worker yang sama (membuat aktivasi tertahan).
+    setTimeout(() => {
+      clientsToReload.forEach((client) => {
+        try {
+          client.navigate(client.url).catch(() => {});
+        } catch (error) {
+          /* biarkan halaman memakai fallback controllerchange */
+        }
+      });
+    }, 50);
+  }));
 });
 
 self.addEventListener('message', (event) => {
@@ -114,7 +134,9 @@ async function networkFirst(request, url) {
   const isNavigate = request.mode === 'navigate';
   const key = isNavigate ? INDEX_URL : cacheKey(url.href);
   try {
-    const response = await fetch(request);
+    // Selalu minta konfirmasi ke server saat online agar cache HTTP lama tidak
+    // menahan aset versi sebelumnya (?v= lama tetap mendapat berkas terbaru).
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response && response.ok && response.type === 'basic') {
       cache.put(key, response.clone()).catch(() => {});
     }
