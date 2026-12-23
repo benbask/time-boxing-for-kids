@@ -879,8 +879,9 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   balloon's vertical band and slides the balloon to the nearest clear spot —
   usually just past the title's right edge — keeping a 6 px gap. It only accepts
   an overlap when no free gap exists, and re-runs on zoom, resize and re-render.
-  The markers are `aria-hidden`, never draggable/resizable, and a matching
-  legend item appears only when markers are on.
+  The markers are `aria-hidden`, never draggable/resizable. There is no
+  "Waktu shalat" legend item in Day view and no dashed-line explanation in Week
+  view; the colored prayer pills already identify the lines.
 - Current-time indicator: Day renders `.now-line` inside `.event-layer` and Week
   renders `.week-now` inside today's `.week-col-track`, both positioned by
   `nowPlacement()` as a fraction of the day including seconds and fractional
@@ -890,8 +891,10 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   updates the existing Day line's `top` and `.now-label` in place, inserts the
   line if missing for today, removes it on other dates, and moves `.week-now`
   markers in Week view without re-rendering the calendar. The timeline legend
-  intentionally has no "Waktu sekarang" item or red dot, because the line's own
-  time label already identifies it.
+  intentionally has no items for the current-time line/red dot, prayer times,
+  or shared activities, because their markers and labels already identify them;
+  it keeps only the conflict warning (when present), the gesture hint, the zoom
+  reset button, and the visible-activity count.
 - Scope note: markers render in **Day and Week**. Week shows one set of lines
   across all seven columns, calculated for the selected date, with compact
   name-only balloons (full `name · HH:mm` in the title tooltip) that use the same
@@ -1075,7 +1078,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.2-1`, cache name `tbk-shell-v0.8.2-1`. On `install` all 40 entries of
+  `v0.8.3-1`, cache name `tbk-shell-v0.8.3-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

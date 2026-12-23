@@ -268,8 +268,6 @@ function dayViewMarkup(data, layout) {
         </div>
         <div class="timeline-legend">
           <div class="legend-items">
-            ${prayerMarkers ? '<span class="legend-item"><span class="prayer-legend-mark" aria-hidden="true"></span> Waktu shalat</span>' : ''}
-            <span class="legend-item"><span class="shared-marks" aria-hidden="true">👥</span> <span class="legend-long">Kegiatan bersama tampil satu kali</span><span class="legend-short">Kegiatan bersama</span></span>
             ${layout.conflictCount > 0 ? '<span class="legend-item legend-conflict"><span aria-hidden="true">⚠</span> <span class="legend-long">Peserta bentrok</span><span class="legend-short">Bentrok</span></span>' : ''}
             <span class="legend-item legend-hint">Ketuk area kosong untuk menambah · geser untuk pindah hari · tahan blok untuk memindah · cubit untuk zoom</span>
           </div>
@@ -389,7 +387,6 @@ function weekViewMarkup(data) {
         </div>
       </div>
       <p class="period-hint">Geser ke kiri/kanan untuk pindah minggu · tahan blok lalu geser untuk pindah hari · cubit untuk zoom · ketuk blok untuk mengubah. <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button></p>
-      ${prayerMarkers ? '<p class="period-hint week-prayer-hint">Garis putus-putus = waktu shalat untuk tanggal terpilih.</p>' : ''}
     </div>`;
 }
 

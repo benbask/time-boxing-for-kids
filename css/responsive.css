@@ -114,9 +114,6 @@
   .legend-long { display: none; }
   .legend-short { display: inline; }
 
-  /* The event counter is the first thing to go: the blocks already show it. */
-  .timeline-legend > span { display: none; }
-
   .icon-btn-sm {
     width: 34px;
     height: 34px;

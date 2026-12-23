@@ -400,13 +400,6 @@
   color: var(--text-muted);
 }
 
-.prayer-legend-mark {
-  display: inline-block;
-  width: 16px;
-  height: 0;
-  border-top: 2px dashed color-mix(in srgb, var(--primary) 55%, transparent);
-}
-
 /* --------------------------------------------------------------- event --- */
 
 .event-block {
@@ -787,10 +780,6 @@
   gap: 5px;
 }
 
-.legend-item .shared-marks {
-  letter-spacing: -2px;
-}
-
 .legend-hint { font-style: italic; }
 
 /* Phones use the shorter legend labels so the legend fits without sideways
@@ -1120,11 +1109,6 @@ body.is-gesturing {
   padding: 1px 5px;
   font-size: 0.54rem;
   line-height: 1.3;
-}
-
-.week-prayer-hint {
-  margin-top: 2px;
-  font-size: 0.7rem;
 }
 
 .week-col {

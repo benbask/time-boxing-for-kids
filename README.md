@@ -48,8 +48,11 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   sekali.
 - **Indikator waktu sekarang** pada tampilan hari ini, diperbarui otomatis
   setiap detik dengan label jam-menit-detik (`HH:mm:ss`) di tampilan Hari dan
-  garis bergerak di tampilan Minggu, tanpa reload. Garis merah tidak lagi
-  diberi keterangan legenda karena label jamnya sudah menjelaskan sendiri.
+  garis bergerak di tampilan Minggu, tanpa reload.
+- **Legenda ringkas**: tidak ada keterangan legenda untuk garis waktu sekarang,
+  waktu shalat, maupun kegiatan bersama karena penanda di kanvas sudah
+  menjelaskan sendiri. Legenda hanya menampilkan peringatan bentrok (saat ada),
+  petunjuk gestur di layar lebar, tombol zoom, dan jumlah kegiatan.
 - **Penyimpanan otomatis** ke LocalStorage setiap perubahan berhasil.
 - **Empat tema**: Sky & Mint, Candy, Lavender, Nature.
 - **Mode Fokus**: dari menu `⋯` di bar profil, satu ketukan menyembunyikan
@@ -257,7 +260,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` bila daftar app shell
-  berubah; halaman memakai versi 0.8.2.
+  berubah; halaman memakai versi 0.8.3.
 
 ## Panel atas yang ringkas
 
