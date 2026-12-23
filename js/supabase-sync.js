@@ -12,7 +12,7 @@
 
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './sync-config.js';
 import { getData, replaceData, subscribe } from './state.js';
-import { normalizeData, SCHEMA_VERSION } from './storage.js';
+import { normalizeData, SCHEMA_VERSION, stripUntouchedSeed } from './storage.js';
 import { createSyncRealtime, isValidRealtimeTopic } from './sync-realtime.js';
 import { confirmAction, showToast } from './ui.js';
 
@@ -803,7 +803,10 @@ async function handleJoinCode(rawInput) {
     const remoteDoc = normalizeRemoteDoc(pulled.doc);
     const revision = Number.isFinite(Number(pulled.revision)) ? Number(pulled.revision) : 0;
     const remoteHasData = hasDocData(remoteDoc);
-    const localHasData = hasLocalData(getData());
+    // Data contoh bawaan yang masih utuh bukan data pengguna: perangkat baru
+    // harus mengambil data dari kode sinkron, bukan mengirim contohnya.
+    const localJoinData = stripUntouchedSeed(getData());
+    const localHasData = hasLocalData(localJoinData);
 
     if (remoteHasData && localHasData) {
       pendingChoice = {
@@ -813,7 +816,7 @@ async function handleJoinCode(rawInput) {
         realtimeTopic: realtimeTopicOf(pulled),
       };
       setStatus('idle');
-      openJoinDialog(remoteDoc);
+      openJoinDialog(remoteDoc, localJoinData);
       return;
     }
 
@@ -908,8 +911,10 @@ async function handleJoinChoice(mode) {
       return;
     }
 
-    // mode === 'merge': pertahankan data lokal dan data sinkron.
-    const localDoc = buildLocalDoc(current, emptyMeta()).doc;
+    // mode === 'merge': pertahankan data lokal nyata dan data sinkron, tetapi
+    // jangan pernah menggabungkan data contoh bawaan yang belum diubah.
+    const localJoinData = stripUntouchedSeed(current);
+    const localDoc = buildLocalDoc(localJoinData, emptyMeta()).doc;
     if (choice.doc.settings) {
       // Jangan biarkan stempel waktu lokal yang baru dibuat saat penggabungan
       // mengalahkan setelan sinkron hanya karena waktu.
@@ -961,7 +966,7 @@ function closeJoinDialog() {
   if (els.joinDialog?.open) els.joinDialog.close();
 }
 
-function openJoinDialog(remoteDoc) {
+function openJoinDialog(remoteDoc, localJoinData = stripUntouchedSeed(getData())) {
   if (!els.joinDialog) return;
   if (els.joinSummary) {
     const current = getData();
@@ -974,7 +979,10 @@ function openJoinDialog(remoteDoc) {
     };
     const rProfiles = remoteCount('profiles');
     const rEvents = remoteCount('events');
-    els.joinSummary.textContent = `Kode sinkron ini sudah berisi data: ${rProfiles} profil dan ${rEvents} kegiatan. Perangkat ini punya ${current.profiles.length} profil dan ${current.events.length} kegiatan.`;
+    const lProfiles = localJoinData.profiles.length;
+    const lEvents = localJoinData.events.length;
+    const skippedSeed = ((current.profiles.length - lProfiles) + (current.events.length - lEvents)) > 0;
+    els.joinSummary.textContent = `Kode sinkron ini sudah berisi data: ${rProfiles} profil dan ${rEvents} kegiatan. Perangkat ini punya ${lProfiles} profil dan ${lEvents} kegiatan yang akan digabung.${skippedSeed ? ' Data contoh bawaan yang belum diubah tidak dihitung dan tidak akan menimpa data kode sinkron.' : ''}`;
   }
   if (els.joinNote) {
     els.joinNote.textContent = 'Pilih "Gabungkan" untuk menyatukan data kedua sisi (data yang lebih baru menang), atau "Ganti dengan data kode" bila perangkat ini harus mengikuti data dari kode sinkron.';

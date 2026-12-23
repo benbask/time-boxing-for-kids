@@ -714,7 +714,7 @@ Key: `timeboxing-kids:data`
 
 `createdAt`/`updatedAt` audit timestamps use ISO 8601 UTC because they are metadata, never used for calendar placement. Prayer settings are present as placeholders with `null` values: **no parameter has been invented and no prayer time is calculated in Phase 1.**
 
-On first run the store is seeded with five profiles (Ayah, Ibu, Anak 1–3) and seven sample activities for the current day, including one shared activity with multiple participants. Seed data is written only when the key is absent. If the stored JSON cannot be parsed, the raw text is copied to `timeboxing-kids:data:corrupt-backup` before a fresh store is created, so nothing is silently destroyed.
+On first run the store is seeded with five profiles (Ayah, Ibu, Anak 1–3) and seven sample activities for the current day, including one shared activity with multiple participants. Seed data is written only when the key is absent. Seed profiles and events carry explicit `id`/content definitions in `storage.js` (`SEED_PROFILE_DEFS`, `SEED_EVENT_DEFS`); `isUntouchedSeedProfile`/`isUntouchedSeedEvent` recognise a sample that was never edited (exact default fields, `visible: true` for profiles, and `updatedAt === createdAt`, tolerating legacy profiles without `updatedAt`), and `stripUntouchedSeed(data)` returns a copy without those untouched samples. Sync join uses this helper so starter samples never overwrite or leak into an existing sync room; editing any field (or a timestamp changing) makes the entity real user data. If the stored JSON cannot be parsed, the raw text is copied to `timeboxing-kids:data:corrupt-backup` before a fresh store is created, so nothing is silently destroyed.
 
 ## 22.5 Shared timeline rules (Phase 1)
 
@@ -1028,14 +1028,28 @@ after reload fills it in).
   Clipboard API with an `execCommand` fallback.
 - Joining: `?join=` is read once at startup and removed with
   `history.replaceState`; invalid codes show an inline error; valid codes pull
-  the remote doc. If remote and local both contain data the confirmation dialog
-  compares counts and offers `Gabungkan`, `Ganti dengan data kode`, or `Batal`.
-  `Gabungkan` merges local+remote and pushes the merged doc; `Ganti dengan data
-  kode` replaces local data with the remote doc (after which normal sync pushes
-  only if the local build differs); `Batal` leaves the device disconnected.
-  A device already connected to a different code is told to `Putuskan` first
-  (same code: "sudah tersambung"). If remote is empty the device fills it via a
-  normal sync; unknown codes show "Kode sinkron tidak ditemukan…".
+  the remote doc. Before deciding whether the device has local data, the client
+  runs `stripUntouchedSeed(getData())` from `storage.js`: untouched starter
+  profiles/events (exact seed definitions with `updatedAt === createdAt`) are
+  not counted as local data. Therefore a new device that only has untouched
+  samples (whether freshly in memory or loaded from localStorage, also legacy
+  rows without profile `updatedAt`) adopts the remote doc automatically with
+  no dialog and pushes nothing, even through `?join=`, QR, or manual code; remote
+  profiles, events, tombstones, and shared settings stay unchanged. A device
+  with real local data (new/edited entities, special days) sees the confirmation
+  dialog whose summary counts only real local data and states that untouched
+  samples are excluded; it offers `Gabungkan`, `Ganti dengan data kode`, or
+  `Batal`. `Gabungkan` builds the local doc from `stripUntouchedSeed(getData())`
+  so untouched samples are never merged/resurrected, merges with the remote doc
+  (newer `updatedAt` wins per entity, shared settings keep the remote timestamp
+  on ties), and pushes the merged doc. `Ganti dengan data kode` replaces local
+  data with the remote doc (after which normal sync pushes only if the local
+  build differs); `Batal` leaves the device disconnected. A device already
+  connected to a different code is told to `Putuskan` first (same code: "sudah
+  tersambung"). If remote is empty the device fills it via a normal sync (the
+  creator/`Buat kode sinkron` flow still uploads the device's current data,
+  including starter samples, as the initial room content); unknown codes show
+  "Kode sinkron tidak ditemukan…".
 - Scanner: in-app `<dialog>` with `<video playsinline muted>` and a viewfinder
   overlay; `QrScanner` from vendored `qr-scanner` 1.4.2 (`preferredCamera:
   environment`, max 8 scans/s, worker next to the module; BarcodeDetector is
@@ -1078,7 +1092,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.4-1`, cache name `tbk-shell-v0.8.4-1`. On `install` all 40 entries of
+  `v0.8.5-1`, cache name `tbk-shell-v0.8.5-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

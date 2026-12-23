@@ -71,104 +71,154 @@ export function defaultSettings(selectedDate = todayKey()) {
   };
 }
 
+const SEED_PROFILE_DEFS = [
+  { id: 'prof_seed_1', name: 'Ayah', emoji: '👨', color: '#2F80ED' },
+  { id: 'prof_seed_2', name: 'Ibu', emoji: '👩', color: '#E05C94' },
+  { id: 'prof_seed_3', name: 'Anak 1', emoji: '👦', color: '#27AE60' },
+  { id: 'prof_seed_4', name: 'Anak 2', emoji: '👧', color: '#F2994A' },
+  { id: 'prof_seed_5', name: 'Anak 3', emoji: '🧒', color: '#9B51E0' },
+];
+
+const SEED_EVENT_DEFS = [
+  {
+    id: 'evt_seed_1',
+    title: 'Siap-siap sekolah',
+    from: '06:30',
+    to: '07:00',
+    profileIds: ['prof_seed_3', 'prof_seed_4'],
+    note: 'Mandiri: sikat gigi, pakai seragam, bawa tas.',
+  },
+  {
+    id: 'evt_seed_2',
+    title: 'Sarapan bersama',
+    from: '07:00',
+    to: '08:00',
+    profileIds: ['prof_seed_1', 'prof_seed_2', 'prof_seed_3', 'prof_seed_4', 'prof_seed_5'],
+    note: 'Satu kegiatan untuk seluruh keluarga.',
+  },
+  {
+    id: 'evt_seed_3',
+    title: 'Baca buku',
+    from: '08:30',
+    to: '09:30',
+    profileIds: ['prof_seed_4'],
+    note: '',
+  },
+  {
+    id: 'evt_seed_4',
+    title: 'Menyiapkan makan siang',
+    from: '10:00',
+    to: '11:00',
+    profileIds: ['prof_seed_2'],
+    note: 'Contoh kegiatan milik satu profil.',
+  },
+  {
+    id: 'evt_seed_5',
+    title: 'Istirahat siang',
+    from: '13:00',
+    to: '14:00',
+    profileIds: ['prof_seed_5'],
+    note: '',
+  },
+  {
+    id: 'evt_seed_6',
+    title: 'Bermain di taman',
+    from: '16:00',
+    to: '17:00',
+    profileIds: ['prof_seed_3', 'prof_seed_5'],
+    note: '',
+  },
+  {
+    id: 'evt_seed_7',
+    title: "Baca Al-Qur'an bersama",
+    from: '19:30',
+    to: '20:00',
+    profileIds: ['prof_seed_1', 'prof_seed_3'],
+    note: 'Contoh kegiatan bersama: satu blok, dua peserta.',
+  },
+];
+
 function seedProfiles() {
   const now = new Date().toISOString();
-  return [
-    { name: 'Ayah', emoji: '👨', color: '#2F80ED' },
-    { name: 'Ibu', emoji: '👩', color: '#E05C94' },
-    { name: 'Anak 1', emoji: '👦', color: '#27AE60' },
-    { name: 'Anak 2', emoji: '👧', color: '#F2994A' },
-    { name: 'Anak 3', emoji: '🧒', color: '#9B51E0' },
-  ].map((profile, index) => ({
-    id: `prof_seed_${index + 1}`,
-    name: profile.name,
-    emoji: profile.emoji,
-    color: profile.color,
+  return SEED_PROFILE_DEFS.map((profile) => ({
+    ...profile,
     visible: true,
     createdAt: now,
+    updatedAt: now,
   }));
 }
 
-function seedEvents(profiles) {
+function seedEvents() {
   const day = dateKeyFromDate(new Date());
   const now = new Date().toISOString();
-  const idOf = (name) => profiles.find((profile) => profile.name === name)?.id;
-  const everyone = profiles.map((profile) => profile.id);
-
-  const rows = [
-    {
-      title: 'Siap-siap sekolah',
-      from: '06:30',
-      to: '07:00',
-      profileIds: [idOf('Anak 1'), idOf('Anak 2')],
-      note: 'Mandiri: sikat gigi, pakai seragam, bawa tas.',
-    },
-    {
-      title: 'Sarapan bersama',
-      from: '07:00',
-      to: '08:00',
-      profileIds: everyone,
-      note: 'Satu kegiatan untuk seluruh keluarga.',
-    },
-    {
-      title: 'Baca buku',
-      from: '08:30',
-      to: '09:30',
-      profileIds: [idOf('Anak 2')],
-      note: '',
-    },
-    {
-      title: 'Menyiapkan makan siang',
-      from: '10:00',
-      to: '11:00',
-      profileIds: [idOf('Ibu')],
-      note: 'Contoh kegiatan milik satu profil.',
-    },
-    {
-      title: 'Istirahat siang',
-      from: '13:00',
-      to: '14:00',
-      profileIds: [idOf('Anak 3')],
-      note: '',
-    },
-    {
-      title: 'Bermain di taman',
-      from: '16:00',
-      to: '17:00',
-      profileIds: [idOf('Anak 1'), idOf('Anak 3')],
-      note: '',
-    },
-    {
-      title: "Baca Al-Qur'an bersama",
-      from: '19:30',
-      to: '20:00',
-      profileIds: [idOf('Ayah'), idOf('Anak 1')],
-      note: 'Contoh kegiatan bersama: satu blok, dua peserta.',
-    },
-  ];
-
-  return rows
-    .filter((row) => row.profileIds.filter(Boolean).length > 0)
-    .map((row, index) => ({
-      id: `evt_seed_${index + 1}`,
-      title: row.title,
-      start: `${day}T${row.from}`,
-      end: `${day}T${row.to}`,
-      profileIds: row.profileIds.filter(Boolean),
-      note: row.note,
-      createdAt: now,
-      updatedAt: now,
-    }));
+  return SEED_EVENT_DEFS.map((row) => ({
+    id: row.id,
+    title: row.title,
+    start: `${day}T${row.from}`,
+    end: `${day}T${row.to}`,
+    profileIds: [...row.profileIds],
+    note: row.note,
+    createdAt: now,
+    updatedAt: now,
+  }));
 }
 
 export function createSeedData() {
-  const profiles = seedProfiles();
   return {
     schemaVersion: SCHEMA_VERSION,
-    profiles,
-    events: seedEvents(profiles),
+    profiles: seedProfiles(),
+    events: seedEvents(),
     specialDays: [],
     settings: defaultSettings(),
+  };
+}
+
+function hasUntouchedSeedStamp(entry) {
+  return typeof entry?.createdAt === 'string'
+    && entry.createdAt.trim() !== ''
+    && (entry.updatedAt ?? entry.createdAt) === entry.createdAt;
+}
+
+/** Profil contoh bawaan yang belum pernah diubah pengguna. */
+export function isUntouchedSeedProfile(profile) {
+  if (!profile || !hasUntouchedSeedStamp(profile)) return false;
+  const def = SEED_PROFILE_DEFS.find((item) => item.id === profile.id);
+  if (!def) return false;
+  return profile.name === def.name
+    && profile.emoji === def.emoji
+    && String(profile.color).toUpperCase() === def.color
+    && profile.visible === true;
+}
+
+/** Kegiatan contoh bawaan yang belum pernah diubah pengguna. */
+export function isUntouchedSeedEvent(event) {
+  if (!event || !hasUntouchedSeedStamp(event)) return false;
+  const def = SEED_EVENT_DEFS.find((item) => item.id === event.id);
+  if (!def) return false;
+  const start = typeof event.start === 'string' ? event.start : '';
+  const end = typeof event.end === 'string' ? event.end : '';
+  if (start.slice(0, 10) !== end.slice(0, 10)) return false;
+  if (start.slice(11) !== def.from || end.slice(11) !== def.to) return false;
+  if (event.title !== def.title || event.note !== def.note) return false;
+  if (!Array.isArray(event.profileIds) || event.profileIds.length !== def.profileIds.length) {
+    return false;
+  }
+  return def.profileIds.every((id, index) => event.profileIds[index] === id);
+}
+
+/**
+ * Salinan data tanpa profil/kegiatan contoh bawaan yang masih utuh.
+ * Dipakai saat bergabung ke kode sinkron agar data contoh perangkat baru
+ * tidak menimpa atau ikut masuk ke data keluarga yang sudah ada.
+ */
+export function stripUntouchedSeed(data) {
+  if (!data || typeof data !== 'object') return data;
+  return {
+    ...data,
+    profiles: (Array.isArray(data.profiles) ? data.profiles : [])
+      .filter((profile) => !isUntouchedSeedProfile(profile)),
+    events: (Array.isArray(data.events) ? data.events : [])
+      .filter((event) => !isUntouchedSeedEvent(event)),
   };
 }
 

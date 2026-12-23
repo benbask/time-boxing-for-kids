@@ -191,11 +191,19 @@ akun, tidak ada login Google, dan tidak perlu kartu kredit.
     bar setelah dibaca.
   - **Kode manual**: tempel kode atau link; huruf besar/kecil, spasi, tanda
     hubung, serta huruf mirip (`O→0`, `I/L→1`) dinormalisasi.
-- **Konfirmasi, bukan otomatis**: bila perangkat kedua sudah punya data lokal,
-  muncul dialog ringkasan jumlah data dengan pilihan **Gabungkan** (per entitas,
-  `updatedAt` terbaru menang; pengaturan bersama memakai stempel waktu terbaru),
-  **Ganti dengan data kode**, atau **Batal**. Perangkat yang sudah tersambung ke
-  kode lain diminta **Putuskan** dulu.
+- **Konfirmasi, bukan otomatis**: data contoh bawaan (5 profil dan 7 kegiatan
+  contoh) yang belum pernah diubah **tidak dihitung** sebagai data lokal.
+  Perangkat baru yang hanya berisi data contoh langsung mengambil data dari kode
+  sinkron tanpa dialog dan tidak mengirim contohnya, sehingga profil, kegiatan,
+  maupun tombstone di perangkat lain tidak tertimpa atau kemasukan contoh.
+  Pembuat kode tetap mengunggah data awal perangkatnya sebagai isi awal ruang
+  sinkron. Bila perangkat sudah punya data lokal nyata (kegiatan/profil baru atau
+  hasil ubahan), muncul dialog ringkasan jumlah data nyata dengan pilihan
+  **Gabungkan** (per entitas, `updatedAt` terbaru menang; pengaturan bersama
+  memakai stempel waktu terbaru), **Ganti dengan data kode**, atau **Batal**.
+  Saat **Gabungkan**, sisa data contoh yang belum diubah tetap tidak ikut
+  digabung. Perangkat yang sudah tersambung ke kode lain diminta **Putuskan**
+  dulu.
 - **Sinkron berjalan di latar**: setiap perubahan lokal dikirim otomatis (jeda
   ±1 detik), saat fokus/kembali online, dan polling tiap 30 detik. Penghapusan
   memakai tombstone agar tidak muncul lagi dari perangkat lain. Tampilan aktif,
@@ -264,7 +272,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.4.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.5.
 
 ## Panel atas yang ringkas
 
@@ -317,7 +325,9 @@ sebuah tanggal untuk membuka tampilan hari; tombol ‹/› melompat per bulan.
 
 - Kunci LocalStorage: `timeboxing-kids:data`
 - Versi skema: `1`
-- Data contoh hanya dibuat bila kunci belum ada.
+- Data contoh hanya dibuat bila kunci belum ada. Profil/kegiatan contoh yang
+  masih utuh (id, isi, dan `updatedAt` sama dengan `createdAt`) dikenali dan
+  tidak ikut digabung saat perangkat bergabung ke Kode Sinkron.
 - Jika data tersimpan rusak, salinan mentahnya disimpan di
   `timeboxing-kids:data:corrupt-backup` sebelum data baru dibuat.
 - Waktu kegiatan disimpan sebagai string waktu lokal tanpa zona waktu
