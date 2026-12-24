@@ -1146,7 +1146,24 @@ button { cursor: pointer; }
   margin-left: auto;
 }
 
-.event-dialog { width: min(480px, calc(100vw - 32px)); }
+.event-dialog {
+  width: min(480px, calc(100vw - 32px));
+  /* Center inside the visible viewport above the on-screen keyboard.
+     event-editor.js keeps --event-dialog-center/-height in sync with visualViewport. */
+  position: fixed;
+  inset: auto;
+  left: 0;
+  right: 0;
+  top: var(--event-dialog-center, 50dvh);
+  bottom: auto;
+  margin: 0 auto;
+  transform: translateY(-50%);
+  max-height: min(calc(100dvh - 32px), calc(var(--event-dialog-height, 100dvh) - 32px));
+}
+
+.event-dialog > .dialog-body {
+  max-height: min(calc(100dvh - 32px), calc(var(--event-dialog-height, 100dvh) - 32px));
+}
 
 /* The dialog receives initial focus so phones do not open the keyboard. */
 .event-dialog:focus { outline: none; }

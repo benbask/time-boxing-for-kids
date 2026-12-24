@@ -774,6 +774,7 @@ One coordinate system for the whole day: the canvas is exactly 24 × `--hour-hei
 - New block ID via `uid('evt')`; times stored as local wall-clock strings `YYYY-MM-DDTHH:mm` (no timezone).
 - Updates go through `state.update()` → immediate LocalStorage persist → subscribers re-render.
 - Editor dialog (`#eventDialog`) uses the existing confirm/toast infrastructure from `ui.js`.
+- Editor avoids the on-screen keyboard: the viewport meta includes `interactive-widget=resizes-content` (Android Chrome shrinks the layout viewport), and while the dialog is open `js/event-editor.js` tracks `window.visualViewport` (`resize`, `scroll`), window `resize`, and `focusin` (sync immediately and after 350 ms for the keyboard animation). It exposes the visible height and center as `--event-dialog-height` / `--event-dialog-center` on the dialog; CSS positions `.event-dialog` fixed with `top: var(--event-dialog-center)`, `translateY(-50%)`, and `max-height: min(100dvh - 32px, var(--event-dialog-height) - 32px)` (same max-height on `.dialog-body`, which scrolls internally). The center is `visualViewport.offsetTop + height / 2`, so an overlay keyboard and a panned visual viewport (iOS-style) are both handled; the focused field is scrolled into view inside the form. Tracking is detached on dialog `close` (ignored if the dialog was immediately reopened). No change to the initial dialog focus behavior above.
 - No modal for creation — the block appears instantly and is editable in place.
 
 **UI affordances added:**
@@ -1092,7 +1093,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.6-1`, cache name `tbk-shell-v0.8.6-1`. On `install` all 40 entries of
+  `v0.8.7-1`, cache name `tbk-shell-v0.8.7-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

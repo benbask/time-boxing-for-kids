@@ -141,6 +141,13 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   fokus awal ada pada dialog itu sendiri, jadi keyboard layar Android tidak
   langsung muncul. Kolom nama baru aktif saat diketuk (atau saat Simpan
   menolak nama kosong), dan judul tidak otomatis terseleksi.
+- **Editor menghindari keyboard layar**: saat keyboard muncul (Android Chrome
+  dengan `interactive-widget=resizes-content` maupun browser yang memakai
+  visual viewport, termasuk saat halaman bergeser), dialog tetap di tengah
+  area yang terlihat di atas keyboard dengan tinggi maksimum yang menyusut
+  dan isi formulir dapat digulir di dalam dialog; kolom yang sedang aktif
+  digulir otomatis agar terlihat. Setelah keyboard ditutup, dialog kembali
+  ke tengah layar penuh.
 - Kegiatan milik profil yang disembunyikan tetap mengikuti aturan visibilitas
   yang sama seperti tampilan hari.
 
@@ -276,7 +283,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.6.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.7.
 
 ## Panel atas yang ringkas
 

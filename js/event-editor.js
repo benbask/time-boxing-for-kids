@@ -10,6 +10,68 @@ import { escapeHtml } from './utils.js';
 
 const els = {};
 let editingId = null;
+let viewportFrame = 0;
+let viewportTimer = 0;
+let viewportTracking = false;
+
+function ensureFocusedFieldVisible() {
+  const field = document.activeElement;
+  if (!field || !els.form?.contains(field)) return;
+  const box = els.form.getBoundingClientRect();
+  const rect = field.getBoundingClientRect();
+  const margin = 12;
+  if (rect.bottom > box.bottom - margin) {
+    els.form.scrollTop += rect.bottom - (box.bottom - margin);
+  } else if (rect.top < box.top + margin) {
+    els.form.scrollTop -= box.top + margin - rect.top;
+  }
+}
+
+function syncDialogViewport() {
+  viewportFrame = 0;
+  if (!els.dialog?.open) return;
+  const viewport = window.visualViewport;
+  const height = viewport ? viewport.height : window.innerHeight;
+  const offsetTop = viewport ? viewport.offsetTop : 0;
+  els.dialog.style.setProperty('--event-dialog-height', `${height}px`);
+  els.dialog.style.setProperty('--event-dialog-center', `${offsetTop + height / 2}px`);
+  ensureFocusedFieldVisible();
+}
+
+function scheduleDialogViewportSync() {
+  if (!viewportTracking || viewportFrame) return;
+  viewportFrame = requestAnimationFrame(syncDialogViewport);
+}
+
+function handleDialogFocusIn() {
+  // The keyboard animates in after focus; sync now and once more when it settles.
+  scheduleDialogViewportSync();
+  if (viewportTimer) clearTimeout(viewportTimer);
+  viewportTimer = setTimeout(scheduleDialogViewportSync, 350);
+}
+
+function startViewportTracking() {
+  if (viewportTracking) return;
+  viewportTracking = true;
+  window.addEventListener('resize', scheduleDialogViewportSync);
+  window.visualViewport?.addEventListener('resize', scheduleDialogViewportSync);
+  window.visualViewport?.addEventListener('scroll', scheduleDialogViewportSync);
+  els.dialog.addEventListener('focusin', handleDialogFocusIn);
+  syncDialogViewport();
+}
+
+function stopViewportTracking() {
+  if (!viewportTracking) return;
+  viewportTracking = false;
+  window.removeEventListener('resize', scheduleDialogViewportSync);
+  window.visualViewport?.removeEventListener('resize', scheduleDialogViewportSync);
+  window.visualViewport?.removeEventListener('scroll', scheduleDialogViewportSync);
+  els.dialog.removeEventListener('focusin', handleDialogFocusIn);
+  if (viewportFrame) cancelAnimationFrame(viewportFrame);
+  if (viewportTimer) clearTimeout(viewportTimer);
+  viewportFrame = 0;
+  viewportTimer = 0;
+}
 
 function checkedProfileIds() {
   return [...els.profiles.querySelectorAll('input[type="checkbox"]:checked')]
@@ -53,6 +115,7 @@ export function openEventEditor(eventId) {
   // Focus the dialog itself, never the title input: opening the editor on a
   // phone must not pop the soft keyboard before the user taps a field.
   els.dialog.focus({ preventScroll: true });
+  startViewportTracking();
 }
 
 function handleSubmit(event) {
@@ -139,6 +202,8 @@ export function initEventEditor() {
     if (event.target === dialog) closeEditor();
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    stopViewportTracking();
     editingId = null;
     els.error.hidden = true;
   });
