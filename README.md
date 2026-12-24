@@ -73,8 +73,10 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Swipe kiri/kanan** di area kosong timeline: pindah hari (Hari) atau minggu
   (Minggu). Swipe di atas blok tidak menggeser tanggal agar tidak bentrok
   dengan geser kegiatan.
-- **Resize kegiatan**: tahan pegangan atas/bawah lalu geser untuk mengubah jam
-  mulai/selesai.
+- **Resize kegiatan**: setiap blok punya strip kecil agak pudar di tengah tepi
+  atas dan bawah yang selalu terlihat. Tahan (±0,4 detik) strip itu lalu geser
+  untuk mengubah jam mulai/selesai; bagian blok lain dipakai untuk memindah.
+  Strip menebal saat sedang di-resize maupun saat blok sedang dipindah.
 - **Edit kegiatan**: ketuk blok atau tombol pensil → dialog ringan (nama, peserta,
   catatan). Waktu diubah di timeline, bukan di dialog.
 - **Hapus kegiatan**: dari dialog edit, dengan konfirmasi.
@@ -283,7 +285,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.7.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.8.
 
 ## Panel atas yang ringkas
 

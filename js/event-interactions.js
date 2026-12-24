@@ -3,7 +3,8 @@
  *
  * - Tap / click an empty area: create a 30-minute activity.
  * - Drag the middle of a block: move it, preserving duration.
- * - Drag the top or bottom handle: resize one edge.
+ * - Hold the small strip at the top or bottom (or drag it with a mouse):
+ *   resize one edge. The rest of the block moves.
  * - Tap a block or its pencil button: open the lightweight editor.
  *
  * All values snap to the 10-minute interval from settings (default 10), with a

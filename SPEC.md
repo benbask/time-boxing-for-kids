@@ -766,7 +766,7 @@ One coordinate system for the whole day: the canvas is exactly 24 × `--hour-hei
 - Drag top/bottom resize handle → change start or end. Snaps to interval, enforces 10-min minimum.
 - Tap a block or its pencil button → opens event editor dialog (title, participants checkboxes, notes). Save/Delete actions live here. Opening the dialog focuses the dialog container itself (`tabindex="-1"`, no outline), never the title input or notes textarea, so mobile browsers do not raise the soft keyboard until the user taps a field; the title is not auto-selected. Validation on save with an empty title still focuses the title input.
 - All gestures use **Pointer Events** (mouse, touch, pen, stylus). `touch-action: pan-y pinch-zoom` on `.event-block` and `.event-resize`, so a vertical swipe over a block still scrolls the timeline and page pinch-zoom stays available.
-- During gesture: block gets `is-gesturing` class (shadow, z-index), resize handles visible, edit button hidden, live time and duration labels update.
+- During gesture: block gets `is-gesturing` class (shadow, z-index), resize strips thicken (and edit button hides), live time and duration labels update.
 - Click suppression: `suppressClickUntil` (500 ms) is set only after a **real** move/resize (or after a swipe is recognised), so a plain tap or mouse click still opens the editor.
 
 **Implementation details:**
@@ -778,7 +778,7 @@ One coordinate system for the whole day: the canvas is exactly 24 × `--hour-hei
 - No modal for creation — the block appears instantly and is editable in place.
 
 **UI affordances added:**
-- Resize handles (`.event-resize-start`, `.event-resize-end`) appear on hover and during gesture.
+- Resize handles (`.event-resize-start`, `.event-resize-end`) are always visible as small faded pills (34×4 px, opacity 0.35) centered on the top/bottom edges; hovering raises opacity to 0.55 and any active gesture thickens them to 6 px at opacity 0.8. Only the handle hit area (48×12 px around that pill) starts a resize, so holding anywhere else on the block moves it; touch still needs the 380 ms hold before resizing.
 - Edit button (`.event-edit`, pencil icon) top-right of each block.
 - Duration label inside each block: `.event-duration-inline` after the time range for blocks ≥ 60 min, `.event-duration-chip` beside the title for compact blocks (< 60 min, where the time line is hidden). Format: `30 mnt`, `1 j`, `1 j 30 mnt`.
 - Legend hint: "Ketuk area kosong untuk menambah · tahan blok untuk memindah".
@@ -1093,7 +1093,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.7-1`, cache name `tbk-shell-v0.8.7-1`. On `install` all 40 entries of
+  `v0.8.8-1`, cache name `tbk-shell-v0.8.8-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
