@@ -11,6 +11,10 @@
  * minimum duration of 10 minutes. Gestures use Pointer Events so mouse, touch,
  * pen and stylus behave the same. The timeline rerenders only when the gesture
  * ends; during the gesture the block is previewed in place.
+ *
+ * While a move/resize is active and the pointer nears the top or bottom edge of
+ * the timeline frame, the frame auto-scrolls in the drag direction so long
+ * journeys need no release-and-scroll.
  */
 
 import { openEventEditor } from './event-editor.js';
@@ -36,6 +40,13 @@ const LONG_PRESS_TOLERANCE_PX = 10;
 const LONG_PRESS_DELAY_MS = 380;
 const SWIPE_CLICK_SUPPRESS_MS = 400;
 const MAX_END = 1439; // storage sanitizer requires end > start on the same day
+/** Auto-scroll while dragging near the top/bottom edge of the timeline frame. */
+const AUTOSCROLL_ZONE_MIN_PX = 44;
+const AUTOSCROLL_ZONE_MAX_PX = 88;
+const AUTOSCROLL_ZONE_RATIO = 0.14;
+const AUTOSCROLL_MIN_SPEED = 48; // px/s at the inner edge of the hot zone
+const AUTOSCROLL_MAX_SPEED = 240; // px/s at or past the frame edge
+const AUTOSCROLL_DIR_FLIP_PX = 3;
 
 let stage = null;
 let suppressClickUntil = 0;
@@ -111,6 +122,67 @@ function startGesture(pointerEvent, block, mode) {
 
   const step = snapInterval();
 
+  const scroller = block.closest('#timelineScroll');
+  let lastPointerY = startY;
+  let moveDir = 0;
+  let dirTravel = 0;
+  let scrollBase = 0;
+  let autoScrollRaf = 0;
+  let autoScrollTs = 0;
+
+  const stopAutoScroll = () => {
+    if (autoScrollRaf) {
+      cancelAnimationFrame(autoScrollRaf);
+      autoScrollRaf = 0;
+    }
+  };
+
+  /* Keep the block's time tied to the content under the finger: sliding the
+     frame while the finger rests near an edge moves the block too. */
+  const applyPointerDelta = () => {
+    const scrollDelta = scroller ? scroller.scrollTop - scrollBase : 0;
+    updatePreview((lastPointerY - anchorY + scrollDelta) / pixelsPerMinute);
+  };
+
+  const autoScrollFrame = (timestamp) => {
+    autoScrollRaf = 0;
+    if (!moved || !scroller) return;
+    const dt = autoScrollTs ? Math.min(50, Math.max(0, timestamp - autoScrollTs)) : 16;
+    autoScrollTs = timestamp;
+    const rect = scroller.getBoundingClientRect();
+    const zone = clamp(
+      rect.height * AUTOSCROLL_ZONE_RATIO,
+      AUTOSCROLL_ZONE_MIN_PX,
+      AUTOSCROLL_ZONE_MAX_PX,
+    );
+    const fromTop = lastPointerY - rect.top;
+    const fromBottom = rect.bottom - lastPointerY;
+    let direction = 0;
+    let depth = 0;
+    if (moveDir < 0 && fromTop < zone) {
+      direction = -1;
+      depth = 1 - fromTop / zone;
+    } else if (moveDir > 0 && fromBottom < zone) {
+      direction = 1;
+      depth = 1 - fromBottom / zone;
+    }
+    if (direction !== 0) {
+      const near = clamp(depth, 0, 1);
+      const speed = AUTOSCROLL_MIN_SPEED
+        + (AUTOSCROLL_MAX_SPEED - AUTOSCROLL_MIN_SPEED) * near * near;
+      const before = scroller.scrollTop;
+      scroller.scrollTop = before + (direction * speed * dt) / 1000;
+      if (scroller.scrollTop !== before) applyPointerDelta();
+    }
+    autoScrollRaf = requestAnimationFrame(autoScrollFrame);
+  };
+
+  const startAutoScroll = () => {
+    if (!scroller || autoScrollRaf) return;
+    autoScrollTs = 0;
+    autoScrollRaf = requestAnimationFrame(autoScrollFrame);
+  };
+
   /* Touch scrolling is driven by touchmove, so a non-passive preventDefault is
      the reliable way to keep the page still once the drag owns the finger. */
   const holdPageStill = (event) => {
@@ -155,6 +227,7 @@ function startGesture(pointerEvent, block, mode) {
       clearTimeout(longPressTimer);
       longPressTimer = null;
     }
+    stopAutoScroll();
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
@@ -188,10 +261,30 @@ function startGesture(pointerEvent, block, mode) {
       // Anchor at the activation point so the first snapped step cannot jump.
       moved = true;
       anchorY = moveEvent.clientY;
+      lastPointerY = moveEvent.clientY;
+      moveDir = Math.sign(deltaY) || 1;
+      dirTravel = 0;
+      scrollBase = scroller ? scroller.scrollTop : 0;
+      startAutoScroll();
+    } else {
+      const stepY = moveEvent.clientY - lastPointerY;
+      lastPointerY = moveEvent.clientY;
+      if (stepY !== 0) {
+        const nextDir = stepY > 0 ? 1 : -1;
+        if (nextDir === moveDir) {
+          dirTravel = 0;
+        } else {
+          dirTravel += Math.abs(stepY);
+          if (dirTravel >= AUTOSCROLL_DIR_FLIP_PX) {
+            moveDir = nextDir;
+            dirTravel = 0;
+          }
+        }
+      }
     }
 
     if (moveEvent.cancelable) moveEvent.preventDefault();
-    updatePreview((moveEvent.clientY - anchorY) / pixelsPerMinute);
+    applyPointerDelta();
   };
 
   const updatePreview = (deltaMinutes) => {

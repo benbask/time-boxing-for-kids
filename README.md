@@ -70,6 +70,11 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   muncul (dengan snapping 5 menit).
 - **Geser kegiatan**: tahan blok ±0,4 detik, lalu geser untuk memindah waktu
   (durasi tetap). Geser tanpa menahan akan menggulir timeline, bukan memindah.
+- **Auto-scroll saat geser/resize**: saat blok di-drag ke atas atau ke bawah
+  dan jari mendekati tepi atas/bawah frame timeline, frame bergulir pelan
+  otomatis searah drag tanpa melepas blok; blok ikut mengikuti jarak gulir
+  (berlaku untuk pindah blok maupun resize, dan berhenti saat jari keluar
+  dari arah tepi atau gesture selesai).
 - **Swipe kiri/kanan** di area kosong timeline: pindah hari (Hari) atau minggu
   (Minggu). Swipe di atas blok tidak menggeser tanggal agar tidak bentrok
   dengan geser kegiatan.
@@ -293,7 +298,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.9.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.10.
 
 ## Panel atas yang ringkas
 
@@ -689,7 +694,6 @@ Chrome headless dan emulasi offline/online.
 | 169 | Live produksi (`?v=9052662`, HTTPS): cache SW `tbk-shell-v0.8.7-1` 40 entri same-origin tanpa URL Supabase, import map 27 modul ber-`?v=9052662`, halaman versi 0.8.7, meta viewport ber-`interactive-widget=resizes-content`; membuka editor memusatkan dialog (pusat 450 px); mengetuk kolom nama lalu viewport menyusut ke 500 px membuat dialog berada di 16–484 px (pusat 250 px), kolom nama/notes dan tombol Simpan terlihat di dalam dialog; emulasi overlay (`visualViewport` 500 px, lalu 460 px dengan `offsetTop` 40 px) menempatkan dialog di pita 56–484 px (pusat 270 px) tanpa keluar layar dan catatan tetap terlihat; URL tetap `?v=9052662`, cache tetap `tbk-shell-v0.8.7-1`, footer terlihat, tanpa overflow 500 px, tanpa exception | Lulus |
 | 170 | Lokal (Chrome headless, sentuhan CDP, viewport 500 px, `t35`): strip durasi selalu tampak tanpa hover/gestur (34×4 px, opacity 0,35) di tepi atas dan bawah blok 90 menit maupun blok padat 30 menit, area sentuh 48×12 px di tengah (bukan selebar blok); sentuhan <380 ms lalu bergeser tidak mengubah apa pun; tahan ±0,4 dtk di strip bawah lalu seret ke atas mengubah selesai 12:30→12:10 (mulai tetap 11:00), tahan strip atas lalu seret ke bawah mengubah mulai 11:00→11:20 (selesai tetap 12:10); menahan di tepi atas di luar strip memindah seluruh blok (+20 menit, durasi tetap 50 menit) bukan resize; strip menebal ke 6 px dan opacity 0,8 saat resize maupun saat pindah, lalu kembali 4 px/0,35 setelah dilepas; blok padat 30 menit bisa diperpanjang lewat strip bawah (10:00–10:40) dan dipindah dari sudut kiri atas di luar strip (10:20–11:00); dialog editor tidak terbuka selama gestur, tanpa overflow 500 px dan tanpa exception | Lulus |
 | 171 | Live produksi (`?v=2972b53`, HTTPS): cache SW `tbk-shell-v0.8.8-1` 40 entri same-origin tanpa URL Supabase, import map 27 modul ber-`?v=2972b53`, halaman versi 0.8.8, petunjuk gestur berbunyi "Tahan strip kecil di atas/bawah"; skenario strip yang sama lulus di produksi (strip pudar selalu terlihat, resize hanya dari strip, pindah dari luar strip, strip menebal saat resize/pindah lalu kembali pudar); URL tetap `?v=2972b53`, cache tetap `tbk-shell-v0.8.8-1`, footer terlihat, tanpa overflow 500 px, tanpa exception | Lulus |
-
 | 172 | Lokal (Chrome headless, sentuhan CDP, viewport 500 px, `t37`): strip durasi idle 20×2 px opacity 0,3 di blok 90 menit (Hari); menahan bagian blok di luar strip 460 ms lalu menggeser 12 px memindah blok tanpa mengubah strip (tetap 20×2 px/0,3); menahan strip bawah menumbuhkan hanya strip itu ke 34×6 px opacity 0,85, strip atas tetap 20×2 px/0,3; seret ke bawah 60 px memperpanjang blok ke 10:00–12:25 (mulai tetap 10:00) dan strip kembali 20×2 px/0,3 setelah dilepas; grid minor Hari mengikuti zoom: 15 menit (1x), 10 menit (2,1x), 5 menit (4x), 15 menit (0,8x); grid Minggu: 30 menit (1x), 10 menit (2,1x), 5 menit (4x); dengan lokasi Bandar Lampung tiap 5 waktu shalat punya pita 25 menit (5 menit sebelum–20 menit sesudah) bertint beserta dua garis batas di Hari dan Minggu; tanpa overflow 500 px dan tanpa exception | Lulus |
 | 173 | Live produksi (`?v=17be38b`, HTTPS): cache SW `tbk-shell-v0.8.9-1` 40 entri same-origin tanpa URL Supabase, import map 27 modul ber-`?v=17be38b`, halaman versi 0.8.9 dan `app-version` 0.8.9, petunjuk gestur berbunyi "Tahan strip kecil di atas/bawah"; perangkat baru tanpa kota terpilih tidak menggambar lapisan shalat; setelah memilih Bandar Lampung skenario 0.8.9 yang sama lulus di produksi (strip idle 20×2 px/0,3 tidak berubah saat pindah, hanya strip yang di-resize membesar ke 34×6 px/0,85 lalu kembali setelah menyimpan selesai 12:25; grid minor Hari 15/10/5/15 menit pada zoom 1x/2,1x/4x/0,8x dan Minggu 30/10/5 menit pada 1x/2,1x/4x; pita shalat 5 menit sebelum–20 menit sesudah dengan dua garis batas di Hari dan Minggu); URL tetap `?v=17be38b`, cache tetap `tbk-shell-v0.8.9-1`, footer terlihat, tanpa overflow 500 px, tanpa exception | Lulus |
 

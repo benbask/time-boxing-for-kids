@@ -272,6 +272,13 @@ Use large touch targets, preferably at least 44px.
 
 Prevent accidental page scrolling during active calendar gestures.
 
+While a block is being dragged (moved or resized) and the finger comes within
+the edge zone of the timeline frame, the frame itself auto-scrolls slowly in
+the direction of the drag, without releasing the block: the block keeps
+following the finger plus the scrolled distance. The scroll direction follows
+the current drag direction (dragging down near the top edge does not scroll
+upward); reversing the finger back out of the direction stops the scroll.
+
 Normal page scrolling must remain available outside the interaction area.
 
 Provide visual feedback while dragging and resizing.
@@ -801,6 +808,7 @@ Implementation notes:
 - A native scroll makes the browser fire `pointercancel`; the preview is reset and nothing is saved.
 - Pointer listeners live on `window` (filtered by `pointerId`) so the finger may leave the block; pointer capture is requested only once the hold completes, and is best-effort.
 - `navigator.vibrate(10)` gives a haptic cue when the hold completes (Android); failures are ignored.
+- Auto-scroll during an active move/resize: `startGesture()` looks up the enclosing `#timelineScroll` frame and keeps a `requestAnimationFrame` loop (stopped in `cleanup()`). Once movement passes `DRAG_THRESHOLD_PX` (`moved = true`) the scroller position is recorded as `scrollBase` and the loop starts. On each frame it reads the frame rect, computes the hot zone as `clamp(height * 0.14, 44, 88)` px from the top/bottom edge, and only scrolls when the drag direction (`moveDir`, the sign of recent vertical finger travel, flipped after 3 px of travel the other way) points toward that edge: upward inside the top zone or downward inside the bottom zone. Scroll speed grows from 48 px/s at the inner edge of the zone to 240 px/s at or past the frame edge (`minSpeed + (maxSpeed - minSpeed) * depth^2`), scaled by frame delta time capped at 50 ms, so it stays slow and controlled. Each frame that changes `scrollTop` recomputes the preview from `(lastPointerY - anchorY + (scrollTop - scrollBase)) / pixelsPerMinute`, keeping the block tied to the content under the finger and snapping to the interval as usual; the live time label, save on release and pointer-cancel restore path are unchanged. Dragging in the middle of the frame or inside the hot zone in the opposite direction never scrolls, and the loop stops on release, cancel or abandonment.
 
 ## 22.12 Phase 3 — overlap lanes and conflicts
 
@@ -1101,7 +1109,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.9-1`, cache name `tbk-shell-v0.8.9-1`. On `install` all 40 entries of
+  `v0.8.10-1`, cache name `tbk-shell-v0.8.10-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
