@@ -750,7 +750,7 @@ The app is a single viewport-height column: `.app` is `height: 100dvh` with `ove
 One coordinate system for the whole day: the canvas is exactly 24 × `--hour-height` tall with no top or bottom padding. `.event-layer` covers that same box, so block `top`/`height` percentages map 1:1 to minutes and blocks land exactly between their hour lines.
 
 - Hour labels are `position: absolute` at `top: calc(var(--hour-height) * hour)` inside the gutter; they scroll with the canvas and always sit on their own line, never piling up.
-- The grid background starts at `background-position: 0 0`, so the 00:00 line is the very top of the canvas.
+- The grid background starts at `background-position: 0 0`, so the 00:00 line is the very top of the canvas. A finer minor grid (solid lines at 62% opacity of the grid-line color) runs between the hour rules on both `.timeline` and `.week-col-track`; its step follows the measured hour height, so the lines stay at least ~10 px apart: 30-minute steps under 40 px, 15-minute at 40–59 px, 10-minute at 60–119 px, 5-minute at 120 px+ (synced in `syncGridDetail()` inside `js/zoom-gesture.js`, called by `refreshBlockDetail()` after zoom/render/resize). The active step is exposed as `data-grid-step` on the grid element. In Day the 30-minute dashed line from `.hour-row::after` is kept in addition.
 - No `padding-bottom` on `.timeline`: the canvas ends at 24:00. The last label (23:00) stays reachable because the 23:00–24:00 row still scrolls into view.
 - Tap-to-create uses `canvas.getBoundingClientRect().height` (exactly 24 hours), so a tap lands on the minute it points at.
 
@@ -778,7 +778,7 @@ One coordinate system for the whole day: the canvas is exactly 24 × `--hour-hei
 - No modal for creation — the block appears instantly and is editable in place.
 
 **UI affordances added:**
-- Resize handles (`.event-resize-start`, `.event-resize-end`) are always visible as small faded pills (34×4 px, opacity 0.35) centered on the top/bottom edges; hovering raises opacity to 0.55 and any active gesture thickens them to 6 px at opacity 0.8. Only the handle hit area (48×12 px around that pill) starts a resize, so holding anywhere else on the block moves it; touch still needs the 380 ms hold before resizing.
+- Resize strips (`.event-resize-start`, `.event-resize-end`) are always visible as small faded pills (20×2 px, opacity 0.3) centered on the top/bottom edges. A strip only enlarges and strengthens when it is the one being resized (34×6 px, opacity 0.85); moving the block with a different part of the block leaves the strips at their idle size, and the resting look never changes with hover. Only the handle hit area (48×12 px around that pill) starts a resize, so holding anywhere else on the block moves it; touch still needs the 380 ms hold before resizing.
 - Edit button (`.event-edit`, pencil icon) top-right of each block.
 - Duration label inside each block: `.event-duration-inline` after the time range for blocks ≥ 60 min, `.event-duration-chip` beside the title for compact blocks (< 60 min, where the time line is hidden). Format: `30 mnt`, `1 j`, `1 j 30 mnt`.
 - Legend hint: "Ketuk area kosong untuk menambah · tahan blok untuk memindah".
@@ -850,7 +850,9 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   solar declination and the equation of time (NOAA approximation) feed the hour-angle
   formula for each altitude. Kemenag criteria are the defaults when a saved parameter
   is missing: Fajr −20°, Isha −18°, Asr shadow ratio 1 (Shafi'i), ihtiyati 2 minutes.
-  Legacy stored `ihtiyatiMinutes: 0` is migrated to 2.
+  Legacy stored `ihtiyatiMinutes: 0` is migrated to 2. A location without
+  coordinates (`latitude`/`longitude` null or undefined) returns `null`, so no
+  prayer markers or bands are drawn until a city is chosen.
 - Validation: Bandar Lampung (−5.3833, 105.2667, WIB) vs. the published Kemenag-style
   schedule for 2026-11-01 / 23 / 30 — Subuh, Dzuhur, Ashar, Maghrib and Isya are all
   within 1 minute.
@@ -899,8 +901,14 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
 - Scope note: markers render in **Day and Week**. Week shows one set of lines
   across all seven columns, calculated for the selected date, with compact
   name-only balloons (full `name · HH:mm` in the title tooltip) that use the same
-  dynamic text-avoidance as Day. Month view has no prayer lines. There is no
-  preparation-period band.
+  dynamic text-avoidance as Day. Month view has no prayer lines. Each
+  prayer renders a 25-minute band: two boundary rules (1 px dashed, 16% primary
+  opacity) at −5 min and +20 min around the prayer, with the middle (the
+  25-minute window) tinted at 7% primary — `.prayer-band`, `.prayer-bound-start`
+  and `.prayer-bound-end` — alongside the 2 px dashed center line. `js/calendar.js`
+  emits `.prayer-band` and both `.prayer-bound` rules before the `.prayer-line`;
+  `positionPrayerLabels()` only drives `.prayer-line` elements, so the new rules
+  never move or overlap.
 
 ## 22.15 Phase 6 — JSON export/import (implemented)
 
@@ -1093,7 +1101,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.8-1`, cache name `tbk-shell-v0.8.8-1`. On `install` all 40 entries of
+  `v0.8.9-1`, cache name `tbk-shell-v0.8.9-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including

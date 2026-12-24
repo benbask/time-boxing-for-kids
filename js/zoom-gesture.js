@@ -395,6 +395,30 @@ function positionPrayerLabels() {
   );
 }
 
+/**
+ * Minor grid lines between the hour rules: 30 / 15 / 10 / 5-minute steps.
+ * The step is chosen from the rendered hour height so the lines stay at least
+ * ~10 px apart and never turn into a solid wash at low zoom.
+ */
+function gridStepFor(hourPixels) {
+  if (hourPixels >= 120) return 5;
+  if (hourPixels >= 60) return 10;
+  if (hourPixels >= 40) return 15;
+  return 30;
+}
+
+function syncGridDetail() {
+  const zoom = currentZoom();
+  const apply = (selector, baseVar, fallback) => {
+    document.querySelectorAll(selector).forEach((grid) => {
+      const base = parseFloat(getComputedStyle(grid).getPropertyValue(baseVar)) || fallback;
+      grid.dataset.gridStep = String(gridStepFor(base * zoom));
+    });
+  };
+  apply('#calendarStage .timeline', '--hour-height-base', 60);
+  apply('#calendarStage .week-grid', '--week-hour-height-base', 34);
+}
+
 /** Re-measure every block after a zoom, a re-render or an orientation change. */
 export function refreshBlockDetail() {
   document.querySelectorAll('.event-block').forEach((block) => {
@@ -431,6 +455,7 @@ export function refreshBlockDetail() {
   });
   renderCallouts();
   positionPrayerLabels();
+  syncGridDetail();
 }
 
 function setZoom(next) {

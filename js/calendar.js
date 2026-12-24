@@ -222,6 +222,27 @@ function conflictNotice(data, layout) {
     </div>`;
 }
 
+const PRAYER_BEFORE_MINUTES = 5;
+const PRAYER_AFTER_MINUTES = 20;
+
+/** Band and boundary rules around one prayer time: -5 min / +20 min. */
+function prayerWindowParts(minutes) {
+  const start = Math.max(0, minutes - PRAYER_BEFORE_MINUTES);
+  const end = Math.min(1440, minutes + PRAYER_AFTER_MINUTES);
+  return {
+    startTop: ((start / 1440) * 100).toFixed(4),
+    endTop: ((end / 1440) * 100).toFixed(4),
+    height: (((end - start) / 1440) * 100).toFixed(4),
+  };
+}
+
+function prayerWindowMarkup(minutes) {
+  const win = prayerWindowParts(minutes);
+  return `<div class="prayer-band" style="top:${win.startTop}%;height:${win.height}%"></div>
+        <div class="prayer-bound prayer-bound-start" style="top:${win.startTop}%"></div>
+        <div class="prayer-bound prayer-bound-end" style="top:${win.endTop}%"></div>`;
+}
+
 function prayerMarkersMarkup(data, dateKey) {
   if (data.settings.prayerSettings?.showMarkers === false) return '';
   const times = calculatePrayerTimes(
@@ -236,7 +257,8 @@ function prayerMarkersMarkup(data, dateKey) {
       ${PRAYER_ORDER.map((key) => {
     const minutes = times[key];
     const top = ((minutes / 1440) * 100).toFixed(4);
-    return `<div class="prayer-line" style="top:${top}%">
+    return `${prayerWindowMarkup(minutes)}
+        <div class="prayer-line" style="top:${top}%">
           <span class="prayer-label">${PRAYER_LABELS[key]}<span class="prayer-time">${prayerTimeLabel(minutes)}</span></span>
         </div>`;
   }).join('')}
@@ -355,7 +377,8 @@ function weekPrayerMarkersMarkup(data, dateKey) {
     const minutes = times[key];
     const top = ((minutes / 1440) * 100).toFixed(4);
     const title = `${PRAYER_LABELS[key]} · ${prayerTimeLabel(minutes)}`;
-    return `<div class="prayer-line week-prayer-line" style="top:${top}%">
+    return `${prayerWindowMarkup(minutes)}
+        <div class="prayer-line week-prayer-line" style="top:${top}%">
           <span class="prayer-label week-prayer-label" title="${title}">${PRAYER_LABELS[key]}</span>
         </div>`;
   }).join('')}
@@ -498,7 +521,10 @@ export function adjacentGridMarkup(data, direction) {
   if (view === 'week') holder.innerHTML = weekViewMarkup(nextData);
   else holder.innerHTML = dayViewMarkup(nextData, buildDayLayout(nextData, nextKey));
 
-  return holder.querySelector(view === 'week' ? '.week-grid' : '.timeline')?.outerHTML || '';
+  const grid = holder.querySelector(view === 'week' ? '.week-grid' : '.timeline');
+  const step = document.querySelector('#calendarStage .timeline, #calendarStage .week-grid')?.dataset.gridStep;
+  if (grid && step) grid.dataset.gridStep = step;
+  return grid?.outerHTML || '';
 }
 
 export function renderCalendar(stage, data) {

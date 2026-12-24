@@ -132,6 +132,8 @@ function asrAltitude(latRad, decRad, shadowFactor) {
  *   Minutes from local midnight, or null when the location has no coordinates.
  */
 export function calculatePrayerTimes(dateKey, location = {}, settings = {}) {
+  if (location.latitude === null || location.latitude === undefined
+    || location.longitude === null || location.longitude === undefined) return null;
   const lat = Number(location.latitude);
   const lon = Number(location.longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;

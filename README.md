@@ -74,9 +74,11 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   (Minggu). Swipe di atas blok tidak menggeser tanggal agar tidak bentrok
   dengan geser kegiatan.
 - **Resize kegiatan**: setiap blok punya strip kecil agak pudar di tengah tepi
-  atas dan bawah yang selalu terlihat. Tahan (±0,4 detik) strip itu lalu geser
-  untuk mengubah jam mulai/selesai; bagian blok lain dipakai untuk memindah.
-  Strip menebal saat sedang di-resize maupun saat blok sedang dipindah.
+  atas dan bawah yang selalu terlihat (20×2 px, opacity 0,3). Tahan (±0,4 detik)
+  strip itu lalu geser untuk mengubah jam mulai/selesai; bagian blok lain dipakai
+  untuk memindah. Hanya strip yang sedang di-resize yang membesar dan menguat
+  (34×6 px, opacity 0,85); menahan blok di luar strip untuk memindah tidak
+  mengubah strip.
 - **Edit kegiatan**: ketuk blok atau tombol pensil → dialog ringan (nama, peserta,
   catatan). Waktu diubah di timeline, bukan di dialog.
 - **Hapus kegiatan**: dari dialog edit, dengan konfirmasi.
@@ -138,6 +140,12 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   ditumpuk agar tidak bertabrakan. Ketuk label = buka editor.
 - **Trackpad**: pinch (ctrl + wheel) melakukan hal yang sama di desktop.
 - **Tombol "Zoom …%"** muncul saat skala bukan 100% untuk kembali ke normal.
+- **Grid bantu di tiap jam**: garis bantu halus (15 menit pada zoom 100%, 10
+  menit saat zoom naik, 5 menit pada zoom tinggi, 30 menit pada zoom rendah)
+  membantu menilai posisi antar garis jam saat geser.
+- **Jendela waktu shalat**: di sekitar tiap waktu shalat, garis tambahan 5
+  menit sebelum dan 20 menit setelah, dan tengahnya (antara dua garis itu)
+  diberi sedikit warna berbeda (pita lembut).
 - Ketuk blok → editor kegiatan; ketuk judul hari → tampilan hari.
 - Membuka editor kegiatan tidak langsung memfokuskan kolom nama kegiatan:
   fokus awal ada pada dialog itu sendiri, jadi keyboard layar Android tidak
@@ -285,7 +293,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.8.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.9.
 
 ## Panel atas yang ringkas
 

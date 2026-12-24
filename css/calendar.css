@@ -256,24 +256,46 @@
   /* --zoom is set on the root by the pinch gesture; media queries only change
      the base height, so the scale survives every re-render. */
   --hour-height: calc(var(--hour-height-base) * var(--zoom, 1));
+  --grid-hour: var(--hour-height);
   --callout-space: 250px;
   position: relative;
   --gutter-width: 62px;
   --scroll-zone: 10%;
   display: grid;
   grid-template-columns: var(--gutter-width) minmax(0, 1fr) var(--scroll-zone);
-  /* Horizontal grid lines across full width (including scroll zone) */
+  /* Horizontal grid lines across full width (including scroll zone):
+     solid hour rules plus a finer minor grid whose step follows the zoom. */
   background-image:
     repeating-linear-gradient(
       to bottom,
       transparent,
-      transparent calc(var(--hour-height) - 1px),
-      var(--grid-line) calc(var(--hour-height) - 1px),
-      var(--grid-line) var(--hour-height)
+      transparent calc(var(--grid-hour) - 1px),
+      var(--grid-line) calc(var(--grid-hour) - 1px),
+      var(--grid-line) var(--grid-hour)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent calc(var(--grid-minor) - 1px),
+      var(--grid-minor-color) calc(var(--grid-minor) - 1px),
+      var(--grid-minor-color) var(--grid-minor)
     );
   background-position: 0 0;
-  background-size: 100% var(--hour-height);
 }
+
+.timeline,
+.week-grid {
+  --grid-minor: calc(var(--grid-hour) / 4);
+  --grid-minor-color: color-mix(in srgb, var(--grid-line) 62%, transparent);
+}
+.timeline[data-grid-step="30"],
+.week-grid[data-grid-step="30"] { --grid-minor: calc(var(--grid-hour) / 2); }
+.timeline[data-grid-step="15"],
+.week-grid[data-grid-step="15"] { --grid-minor: calc(var(--grid-hour) / 4); }
+.timeline[data-grid-step="10"],
+.week-grid[data-grid-step="10"] { --grid-minor: calc(var(--grid-hour) / 6); }
+.timeline[data-grid-step="5"],
+.week-grid[data-grid-step="5"] { --grid-minor: calc(var(--grid-hour) / 12); }
 
 /* hour labels */
 
@@ -369,6 +391,23 @@
   border-top: 2px dashed color-mix(in srgb, var(--primary) 28%, transparent);
 }
 
+/* Prayer window: 5 minutes before and 20 minutes after the prayer time.
+   Two faint boundary rules bracket a soft tinted band behind the main line. */
+.prayer-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+
+.prayer-bound {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
 /* The balloon straddles the line at its midpoint: translucent with a light
    blur, so anything it unavoidably covers stays faintly readable. */
 .prayer-label {
@@ -447,29 +486,29 @@
 .event-resize-start { top: 0; }
 .event-resize-end { bottom: 0; }
 
+/* The strip is small and faint while idle. Only an active resize enlarges
+   and strengthens it; moving the whole block leaves it unchanged. */
 .event-resize::after {
   content: "";
   position: absolute;
   left: 50%;
-  width: 34px;
-  height: 4px;
+  width: 20px;
+  height: 2px;
   border-radius: 999px;
   background: var(--text-muted);
   transform: translateX(-50%);
-  opacity: 0.35;
-  transition: opacity 0.15s ease, height 0.15s ease;
+  opacity: 0.3;
+  transition: opacity 0.15s ease, height 0.15s ease, width 0.15s ease;
 }
 
-.event-resize-start::after { top: 4px; }
-.event-resize-end::after { bottom: 4px; }
+.event-resize-start::after { top: 5px; }
+.event-resize-end::after { bottom: 5px; }
 
-.event-block:hover .event-resize::after {
-  opacity: 0.55;
-}
-
-.event-block.is-gesturing .event-resize::after {
+.event-block.is-resize-start .event-resize-start::after,
+.event-block.is-resize-end .event-resize-end::after {
+  width: 34px;
   height: 6px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .event-edit {
@@ -1068,6 +1107,7 @@ body.is-gesturing {
 .week-grid {
   --week-hour-height-base: 34px;
   --week-hour-height: calc(var(--week-hour-height-base) * var(--zoom, 1));
+  --grid-hour: var(--week-hour-height);
   --week-gutter: 42px;
   --week-head-height: 44px;
   display: grid;
@@ -1162,13 +1202,21 @@ body.is-gesturing {
 
 .week-col-track {
   position: relative;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent calc(var(--week-hour-height) - 1px),
-    var(--grid-line) calc(var(--week-hour-height) - 1px),
-    var(--grid-line) var(--week-hour-height)
-  );
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent calc(var(--grid-hour) - 1px),
+      var(--grid-line) calc(var(--grid-hour) - 1px),
+      var(--grid-line) var(--grid-hour)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent calc(var(--grid-minor) - 1px),
+      var(--grid-minor-color) calc(var(--grid-minor) - 1px),
+      var(--grid-minor-color) var(--grid-minor)
+    );
 }
 
 .week-event {
