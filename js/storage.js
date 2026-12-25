@@ -271,15 +271,28 @@ function sanitizeEvent(raw) {
   };
 }
 
+const SPECIAL_CATEGORIES = ['national', 'collective', 'religious', 'school', 'birthday', 'other'];
+const LEGACY_SPECIAL_CATEGORY = { holiday: 'national', special: 'other', birthday: 'birthday' };
+
 function sanitizeSpecialDay(raw, index) {
-  if (!raw || typeof raw !== 'object' || !isDateKey(raw.date)) return null;
+  if (!raw || typeof raw !== 'object') return null;
+  const legacyDate = isDateKey(raw.date) ? raw.date : '';
+  const startDate = isDateKey(raw.startDate) ? raw.startDate : legacyDate;
+  if (!startDate) return null;
+  const rawEnd = isDateKey(raw.endDate) ? raw.endDate : (legacyDate || startDate);
+  const endDate = rawEnd < startDate ? startDate : rawEnd;
   const title = asString(raw.title).trim();
   if (!title) return null;
+  const category = SPECIAL_CATEGORIES.includes(raw.category)
+    ? raw.category
+    : (LEGACY_SPECIAL_CATEGORY[raw.type] || 'other');
   return {
     id: asString(raw.id) || `special_import_${index}_${uid('s')}`,
-    date: raw.date,
     title: title.slice(0, 60),
-    type: ['holiday', 'special', 'birthday'].includes(raw.type) ? raw.type : 'special',
+    category,
+    startDate,
+    endDate,
+    note: asString(raw.note).trim().slice(0, 200),
     updatedAt: asString(raw.updatedAt, asString(raw.createdAt, new Date().toISOString())),
   };
 }

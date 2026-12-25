@@ -6,15 +6,11 @@
  */
 
 import { buildDayLayout } from './layout-engine.js';
+import { specialDaysOn } from './special-days.js';
 import { addDays, dateKeyFromDate, parseDateKey, todayKey } from './utils.js';
 
 export const WEEKDAY_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 export const WEEKDAY_LONG = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-export const SPECIAL_TYPES = {
-  holiday: { icon: '🎉', label: 'Libur' },
-  special: { icon: '⭐', label: 'Hari khusus' },
-  birthday: { icon: '🎂', label: 'Ulang tahun' },
-};
 
 export function weekdayIndex(dateKey) {
   return (parseDateKey(dateKey).getDay() + 6) % 7;
@@ -46,7 +42,7 @@ function daySummary(data, dateKey) {
       if (!colors.includes(profile.color)) colors.push(profile.color);
     });
   });
-  const specialDays = (data.specialDays || []).filter((entry) => entry.date === dateKey);
+  const specialDays = specialDaysOn(data, dateKey);
 
   return {
     dateKey,

@@ -32,6 +32,7 @@ import { getData, initState, subscribe, update } from './state.js';
 import { getStorageStats } from './storage.js';
 import { initSupabaseSync } from './supabase-sync.js';
 import { initPwa } from './pwa.js';
+import { initSpecialDays, renderSpecialDays } from './special-days.js';
 import { THEMES, applyTheme } from './themes.js';
 import {
   calculatePrayerTimes,
@@ -338,12 +339,13 @@ function renderSettings(data) {
     els.prayerSettings.innerHTML = prayerSettingsMarkup(data);
     if (data.settings.currentView === 'settings') ensureCityList();
   }
+  renderSpecialDays(data);
 
   const stats = getStorageStats(data);
   els.storageStats.innerHTML = `
     <div><dt>Profil</dt><dd>${stats.profiles}</dd></div>
     <div><dt>Kegiatan</dt><dd>${stats.events}</dd></div>
-    <div><dt>Hari khusus</dt><dd>${stats.specialDays}</dd></div>
+    <div><dt>Hari penting</dt><dd>${stats.specialDays}</dd></div>
     <div><dt>Ukuran data</dt><dd>${formatBytes(stats.bytes)}</dd></div>
     <div><dt>Penyimpanan</dt><dd>${stats.available ? 'Tersedia' : 'Tidak tersedia'}</dd></div>`;
 }
@@ -940,6 +942,7 @@ function init() {
   subscribe(renderAll);
   renderAll();
   startClock();
+  initSpecialDays();
   initDataTransfer();
   initSupabaseSync();
   initPwa();

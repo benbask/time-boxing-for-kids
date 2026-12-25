@@ -12,11 +12,15 @@ import {
   monthHeadline,
   monthSummary,
   shiftWeekKey,
-  SPECIAL_TYPES,
   weekHeadline,
   weekSummary,
   WEEKDAY_SHORT,
 } from './periods.js';
+import {
+  specialCategory,
+  specialDaysOn,
+  specialRangeLabel,
+} from './special-days.js';
 import {
   calculatePrayerTimes,
   PRAYER_LABELS,
@@ -309,6 +313,24 @@ function prayerMarkersMarkup(data, dateKey) {
     </div>`;
 }
 
+function specialBannerMarkup(data, dateKey) {
+  const days = specialDaysOn(data, dateKey);
+  if (!days.length) return '';
+  return `
+    <div class="special-banner" role="group" aria-label="Hari penting">
+      ${days.map((entry) => {
+    const category = specialCategory(entry.category);
+    return `<button type="button" class="special-chip" data-action="edit-special-day"
+          data-special-id="${escapeHtml(entry.id)}"
+          aria-label="Ubah hari penting: ${escapeHtml(entry.title)} (${escapeHtml(category.label)}, ${escapeHtml(specialRangeLabel(entry))})">
+          <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
+          <span class="special-chip-title">${escapeHtml(entry.title)}</span>
+          <span class="special-chip-range">${escapeHtml(specialRangeLabel(entry))}</span>
+        </button>`;
+  }).join('')}
+    </div>`;
+}
+
 function dayViewMarkup(data, layout) {
   const dateKey = data.settings.selectedDate;
   const relative = relativeDayLabel(dateKey);
@@ -316,6 +338,7 @@ function dayViewMarkup(data, layout) {
 
   return `
     <div class="timeline-area">
+      ${specialBannerMarkup(data, dateKey)}
       <div class="notice-layer">${dayNotices(data, layout)}${conflictNotice(data, layout)}</div>
       <div class="timeline-card">
         <div class="timeline-scroll" id="timelineScroll" role="region" aria-label="Garis waktu ${escapeHtml(relative || dateKey)}" tabindex="0">
@@ -389,24 +412,28 @@ function weekEvent(block) {
 }
 
 function weekColumn(day, dateKey) {
+  const now = day.isToday
+    ? `<div class="week-now" style="top:${nowPlacement().top}"><span></span></div>`
+    : '';
+  const firstSpecial = day.specialDays[0] || null;
+  const specialCategoryMeta = firstSpecial ? specialCategory(firstSpecial.category) : null;
+  const specialNames = day.specialDays.map((entry) => entry.title).join(', ');
+  const specialAria = specialNames ? `, hari penting: ${specialNames}` : '';
+  const hasSpecial = firstSpecial ? ' has-special' : '';
   const classes = [
     'week-col',
     day.isToday ? 'is-today' : '',
     day.isSelected ? 'is-selected' : '',
     day.isWeekend ? 'is-weekend' : '',
-  ].filter(Boolean).join(' ');
-
-  const now = day.isToday
-    ? `<div class="week-now" style="top:${nowPlacement().top}"><span></span></div>`
-    : '';
+  ].filter(Boolean).join(' ') + hasSpecial;
 
   return `
     <div class="${classes}">
       <button type="button" class="week-col-head" data-action="open-day" data-date="${day.dateKey}"
-        aria-label="Buka ${day.weekdayLong}, ${formatLongDate(day.dateKey)}">
+        aria-label="Buka ${day.weekdayLong}, ${formatLongDate(day.dateKey)}${escapeHtml(specialAria)}">
         <span class="week-wd">${day.weekdayShort}</span>
         <span class="week-num">${day.dayNumber}</span>
-        ${day.specialDays.length ? `<span class="week-special" aria-hidden="true">${day.specialDays[0].type === 'birthday' ? '🎂' : day.specialDays[0].type === 'holiday' ? '🎉' : '⭐'}</span>` : ''}
+        ${firstSpecial ? `<span class="week-special" aria-hidden="true" title="${escapeHtml(specialNames)}">${specialCategoryMeta.icon}</span>` : ''}
         ${day.conflictCount ? `<span class="week-conflict" aria-hidden="true">⚠</span>` : ''}
       </button>
       <div class="week-col-track" style="height:calc(var(--week-hour-height) * 24)">
@@ -479,13 +506,17 @@ function monthDay(day) {
   const dots = day.colors.map((color) => (
     `<span class="month-dot" style="--dot-color:${escapeHtml(color)}" aria-hidden="true"></span>`
   )).join('');
-  const special = day.specialDays.length
-    ? `<span class="month-special" aria-hidden="true">${SPECIAL_TYPES[day.specialDays[0].type]?.icon || '⭐'}</span>`
+  const firstSpecial = day.specialDays[0] || null;
+  const special = firstSpecial
+    ? `<span class="month-special" aria-hidden="true" title="${escapeHtml(day.specialDays.map((entry) => entry.title).join(', '))}">${specialCategory(firstSpecial.category).icon}</span>`
     : '';
   const conflict = day.conflictCount
     ? '<span class="month-conflict" aria-hidden="true">⚠</span>'
     : '';
-  const label = `${formatLongDate(day.dateKey)}. ${day.count} kegiatan${day.conflictCount ? `, ${day.conflictCount} bentrok` : ''}`;
+  const specialLabel = day.specialDays.length
+    ? `, hari penting: ${day.specialDays.map((entry) => `${entry.title} (${specialCategory(entry.category).label})`).join(', ')}`
+    : '';
+  const label = `${formatLongDate(day.dateKey)}. ${day.count} kegiatan${day.conflictCount ? `, ${day.conflictCount} bentrok` : ''}${specialLabel}`;
 
   return `
     <button type="button" class="${classes}" data-action="open-day" data-date="${day.dateKey}"

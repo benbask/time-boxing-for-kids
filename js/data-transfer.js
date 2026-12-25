@@ -119,7 +119,7 @@ function mergeSummary(stats) {
   };
   add('profilesAdded', 'profilesUpdated', 'profil');
   add('eventsAdded', 'eventsUpdated', 'kegiatan');
-  add('specialDaysAdded', 'specialDaysUpdated', 'hari khusus');
+  add('specialDaysAdded', 'specialDaysUpdated', 'hari penting');
   return parts.length ? parts.join(', ') : 'tidak ada data baru';
 }
 
@@ -182,7 +182,7 @@ async function handleFileSelected() {
     pendingImport = { fileName: file.name || 'file JSON', data, invalid };
 
     if (els.importSummary) {
-      els.importSummary.textContent = `"${pendingImport.fileName}" berisi ${data.profiles.length} profil, ${data.events.length} kegiatan, dan ${data.specialDays.length} hari khusus.`;
+      els.importSummary.textContent = `"${pendingImport.fileName}" berisi ${data.profiles.length} profil, ${data.events.length} kegiatan, dan ${data.specialDays.length} hari penting.`;
     }
     if (els.importWarning) {
       els.importWarning.hidden = invalid === 0;

@@ -221,6 +221,58 @@
   min-height: 0;
 }
 
+.special-banner {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.special-banner::-webkit-scrollbar { display: none; }
+
+.special-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.83rem;
+  cursor: pointer;
+}
+
+.special-chip:hover {
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+}
+
+.special-chip-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.special-chip-title {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.special-chip-range {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+/* Notices float over the timeline; keep them below the special-day chips. */
+.special-banner + .notice-layer { top: 58px; }
+
 .timeline-card {
   display: flex;
   flex-direction: column;
@@ -1198,6 +1250,7 @@ body.is-gesturing {
   right: 2px;
   font-size: 0.62rem;
 }
+.week-special { left: 2px; right: auto; }
 .week-conflict { color: var(--warning); }
 
 .week-col-track {
@@ -1500,7 +1553,8 @@ body.is-gesturing {
   right: 2px;
   font-size: 0.6rem;
 }
-.month-conflict { color: var(--warning); }
+.month-special { font-size: 0.7rem; }
+.month-conflict { top: auto; right: auto; left: 2px; bottom: 2px; color: var(--warning); }
 .month-dots {
   display: flex;
   flex-wrap: wrap;

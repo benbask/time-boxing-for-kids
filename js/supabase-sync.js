@@ -6,7 +6,7 @@
  * - Kode adalah satu-satunya rahasia; server hanya menyimpan hash-nya.
  * - Hanya tiga RPC yang dipanggil; tabel tertutup dari klien.
  * - localStorage tetap sumber data utama saat offline.
- * - Dokumen sinkron memuat profil, kegiatan, hari khusus, pengaturan bersama,
+ * - Dokumen sinkron memuat profil, kegiatan, hari penting, pengaturan bersama,
  *   dan penanda hapus. Tanggal terpilih & tampilan aktif tidak disinkronkan.
  */
 
@@ -172,7 +172,7 @@ function compareProfiles(a, b) {
 }
 
 function compareSpecialDays(a, b) {
-  return String(a.date || '').localeCompare(String(b.date || ''))
+  return String(a.startDate || a.date || '').localeCompare(String(b.startDate || b.date || ''))
     || String(a.id).localeCompare(String(b.id));
 }
 
