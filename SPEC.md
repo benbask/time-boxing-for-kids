@@ -436,7 +436,7 @@ Family profile: id, name, emoji, color, visible, createdAt.
 
 Event: id, title, start, end, profileIds, note, createdAt, updatedAt.
 
-Special day: id, date, title, type.
+Special day: id, title, category, startDate, endDate, note, updatedAt (0.9.0 range model; legacy id/date/title/type entries are normalised into it — see §22.21).
 
 Settings: activeTheme, currentView, selectedDate, visibleTimeRange, snapInterval, location, prayerSettings.
 
@@ -706,7 +706,9 @@ Key: `timeboxing-kids:data`
   "events": [
     { "id": "evt_...", "title": "Sarapan bersama", "start": "2026-11-18T07:00", "end": "2026-11-18T08:00", "profileIds": ["prof_a", "prof_b"], "note": "", "createdAt": "...", "updatedAt": "..." }
   ],
-  "specialDays": [],
+  "specialDays": [
+    { "id": "special_...", "title": "Libur sekolah semester ganjil", "category": "school", "startDate": "2026-12-25", "endDate": "2027-01-05", "note": "", "updatedAt": "..." }
+  ],
   "settings": {
     "activeTheme": "sky-mint",
     "currentView": "day",
@@ -720,6 +722,8 @@ Key: `timeboxing-kids:data`
 ```
 
 `createdAt`/`updatedAt` audit timestamps use ISO 8601 UTC because they are metadata, never used for calendar placement. Prayer settings are present as placeholders with `null` values: **no parameter has been invented and no prayer time is calculated in Phase 1.**
+
+`specialDays` holds manual special days (0.9.0, §22.21): `startDate`/`endDate` are inclusive `YYYY-MM-DD` keys, with `endDate === startDate` meaning one day; `category` is one of `national`, `collective`, `religious`, `school`, `birthday`, `other`; `title` is capped at 60 characters and `note` at 200. `normalizeData` also accepts legacy `{ id, date, title, type }` records and converts them (`date` → `startDate` = `endDate`; `type` `holiday`/`birthday`/`special` → `national`/`birthday`/`other`). An invalid date drops the entry and an `endDate` earlier than `startDate` is clamped to `startDate`.
 
 On first run the store is seeded with five profiles (Ayah, Ibu, Anak 1–3) and seven sample activities for the current day, including one shared activity with multiple participants. Seed data is written only when the key is absent. Seed profiles and events carry explicit `id`/content definitions in `storage.js` (`SEED_PROFILE_DEFS`, `SEED_EVENT_DEFS`); `isUntouchedSeedProfile`/`isUntouchedSeedEvent` recognise a sample that was never edited (exact default fields, `visible: true` for profiles, and `updatedAt === createdAt`, tolerating legacy profiles without `updatedAt`), and `stripUntouchedSeed(data)` returns a copy without those untouched samples. Sync join uses this helper so starter samples never overwrite or leak into an existing sync room; editing any field (or a timestamp changing) makes the entity real user data. If the stored JSON cannot be parsed, the raw text is copied to `timeboxing-kids:data:corrupt-backup` before a fresh store is created, so nothing is silently destroyed.
 
@@ -930,7 +934,9 @@ The panels above the timeline are intentionally compressed so the canvas keeps m
   and reported in the summary dialog.
 - Merge: by `id` per list; newer `updatedAt`/`createdAt` wins; device settings
   stay unchanged; events whose profile references disappear are cleaned; the
-  operation is idempotent.
+  operation is idempotent. Special-day records are validated with the range
+  rules in §22.21 on both export and import/merge, so new range entries and
+  legacy `type` entries round-trip through merge/replace.
 - Replace: confirmation dialog first; current data is stored in
   `timeboxing-kids:data:pre-import-backup` before replacement; the backup row and a
   "Pulihkan data itu" action appear in Settings → Penyimpanan data (restore
@@ -1005,7 +1011,11 @@ after reload fills it in).
   shared `settings` keys (`activeTheme`, `visibleTimeRange`, `snapInterval`,
   `location`, `prayerSettings`) plus `settings.updatedAt`, and `tombstones`
   (`{events, profiles, specialDays}: {id: ISO}`). Device-local
-  `currentView`/`selectedDate` never leave the device.
+  `currentView`/`selectedDate` never leave the device. Special-day range
+  entries sync as ordinary `specialDays` records (`category`, `startDate`,
+  `endDate`, `note` included by `normalizeData`); `compareSpecialDays` orders
+  them by `(startDate || date, id)`, and merge, tombstones, and the
+  order-insensitive `sameLocalData` echo check operate by `id` (0.9.0).
 - `buildLocalDoc` stamps missing `updatedAt`, derives tombstones from the last
   shadow, and stamps shared settings only when changed. `mergeDocs` picks the
   newest record per id, applies tombstones newer-or-equal to the record, and
@@ -1109,12 +1119,12 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.12-1`, cache name `tbk-shell-v0.8.12-1`. On `install` all 40 entries of
+  `v0.9.0-1`, cache name `tbk-shell-v0.9.0-1`. On `install` all 41 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
   `pwa.js`, `city-data.js`, `prayer-times.js`, `swipe-navigation.js`,
-  `sync-realtime.js`), vendored
+  `sync-realtime.js`, `special-days.js`), vendored
   QR libraries, `data/cities.json`, favicon, and all five PNG icons; a missing
   entry fails install. On `activate`, older `tbk-shell-*` caches are deleted and
   `clients.claim()` is called. If at least one older cache existed (an update,
@@ -1166,9 +1176,10 @@ after reload fills it in).
 - **Asset versioning**: the `?v=` import map now includes every module loaded
   through relative specifiers: app, calendar, city-data, conflicts,
   data-transfer, event-editor, event-interactions, layout-engine, navigation,
-  periods, prayer-times, profiles, pwa, state, storage, supabase-sync,
-  swipe-navigation, sync-config, sync-realtime, themes, ui, utils, week-drag, zoom-gesture and
-  the three vendor files (27 entries), so versioned pages load all of them
+  periods, prayer-times, profiles, pwa, special-days, state, storage,
+  supabase-sync, swipe-navigation, sync-config, sync-realtime, themes, ui,
+  utils, week-drag, zoom-gesture and
+  the three vendor files (28 entries), so versioned pages load all of them
   versioned. `sw.js` and `manifest.webmanifest` are intentionally unversioned;
   the worker revalidates by byte comparison and the manifest is precached.
 - **Verified locally** (headless Chrome, 500×900 @2, mobile emulation): manifest
@@ -1217,3 +1228,14 @@ after reload fills it in).
 - **PWA reload recovery**: the active id is mirrored to `sessionStorage` key `timeboxing-kids:duration-pill` as `{ eventId, at }` with a 5-minute TTL (best-effort, wrapped in try/catch). After a service-worker update auto-reload or refresh within the TTL, the pill is reopened if its block is still on the selected day; choosing a duration, tapping outside the pill, pressing its close button, or leaving Day clears the stored entry so it does not reappear. The pill has no countdown timer.
 - **SW cache**: `CACHE_VERSION = 'v0.8.12-1'`, cache `tbk-shell-v0.8.12-1`, still 40 entries and no new modules; `index.html` `app-version` 0.8.12.
 - **Regression**: verified locally by `t44` (7 asserts: order-insensitive compare, forced rerender, reload restore, outside dismiss, no resurrection) and `t45` (161 asserts), and live at `?v=f121fcc` by `t46` (168 asserts); see README report rows #178–#179.
+
+## 22.21 Manual special days — Hari penting (0.9.0)
+
+- **Model**: `specialDays` remains inside schema `1`; no new entity, storage key, or remote format. Each sanitised record is `{ id, title, category, startDate, endDate, note, updatedAt }`, where `startDate <= endDate` are inclusive local date keys; `endDate === startDate` is a one-day entry. `sanitizeSpecialDay` in `js/storage.js` validates dates with `isDateKey`, clamps an earlier `endDate` to `startDate`, clamps `title` to 60 and `note` to 200 characters, and converts legacy `{ id, date, title, type }` records (`holiday` → `national`, `birthday` → `birthday`, `special`/unknown → `other`) into single-day ranges. Categories: `national` (Libur nasional 🎉), `collective` (Cuti bersama 🧳), `religious` (Hari keagamaan 🕌), `school` (Libur sekolah 🎒), `birthday` (Ulang tahun 🎂), `other` (Lainnya ⭐). No built-in holiday template is shipped; entries are manual only and act purely as visual markers — they never change event blocks, lanes, or canvas colours.
+- **Matching helpers** (`js/special-days.js`): `specialDayCovers(entry, dateKey)` matches inclusively (`startDate <= dateKey <= endDate`); `specialDaysOn(data, dateKey)` and `specialDaysSorted(data)` sort by start date, end date, title, then id; `specialDayDuration(entry)` counts inclusive days; `specialRangeLabel(entry)` formats `id-ID` ranges such as "25 Des 2026" or "20 Des – 5 Jan 2027". `daySummary` in `js/periods.js` calls `specialDaysOn`, so `weekSummary` and `monthSummary` carry a long range into every covered day.
+- **Calendar display**: Day view inserts `specialBannerMarkup` inside `.timeline-area` directly above the timeline card — one 44 px `.special-chip` per active entry (category icon, title, range label) with `data-action="edit-special-day"`; `.special-banner + .notice-layer` shifts floating notices down to `top: 58px`. Week headers show the first entry's category icon in `.week-special` (top-left), add `.has-special` to the column, and include `hari penting: <titles>` in `.week-col-head`'s `aria-label`. Month cells show the first entry's icon in `.month-special` (top-right, with a `title` listing all entries) and append `hari penting: <title> (<category label>)` to the day's `aria-label`; the conflict marker stays bottom-left. Multiple entries on one day are all listed in aria labels, with the first sorted entry supplying the icon.
+- **Settings card & dialog**: `index.html` places a `Hari penting` card (`#specialDaysCard`) after Jadwal shalat, with a 44 px `+ Tambah` button (`data-action="new-special-day"`) and `#specialDaysList`; `renderSpecialDays(data)` renders an empty hint or a chronological list (category icon, title, `Kategori · rentang · N hari`, optional note, 44 px edit row, 44 px delete button). `#specialDayDialog` (`#specialDayForm`) contains title (max 60), a six-button category picker (`role="group"`, `aria-pressed`), start date (defaults to the selected date), optional end date, optional note (max 200), inline `#specialDayFormError`, and a `#specialDelete` button hidden for new entries (`#specialDelete[hidden] { display: none; }`). Submit validates a non-empty title, valid dates, `endDate >= startDate`, and a maximum range of 366 days, showing inline errors without closing the dialog. Create, edit (same id, refreshed `updatedAt`), and delete go through `state.update()` with toasts "Hari penting ditambahkan.", "Hari penting diperbarui.", and "Hari penting dihapus.". Delete asks `confirmAction` first, then offers the standard 6-second Undo toast; undo re-inserts the entry with a fresh `updatedAt` so sync propagates it. Escape and backdrop click close the dialog; tapping a Day banner chip opens the same editor.
+- **Sync & data transfer**: because entries stay in `specialDays`, export/import, Supabase sync, merge by `id`, and tombstones need no new format; `normalizeData` applies the sanitizer on local load, remote docs, and imports. `compareSpecialDays` in `js/supabase-sync.js` sorts by `(startDate || date, id)`.
+- **Copy & counts**: the storage stats row and import/export summary label the count "Hari penting".
+- **SW cache & version**: `CACHE_VERSION = 'v0.9.0-1'`, cache `tbk-shell-v0.9.0-1`, 41 `APP_SHELL` entries (adds `js/special-days.js`), 28 import-map entries; `index.html` `app-version` 0.9.0.
+- **Verified**: `t47` (72 asserts, local special-day feature test), `t49` (161 asserts, UX regression at 0.9.0), `t44` (7), `t39` (39), and live `t50` (176 asserts at `?v=169d298`, including live special-day banner, editor, Week/Month icons, and Settings card checks); see README report rows #180–#181.

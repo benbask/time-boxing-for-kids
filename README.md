@@ -171,14 +171,50 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Grid 6 minggu × 7 hari** dengan judul bulan dan total kegiatan.
 - **Jumlah kegiatan + titik warna profil** per tanggal (maksimal tiga warna),
   mengikuti aturan profil tersembunyi yang sama dengan tampilan hari.
-- **Penanda visual**: hari ini, tanggal terpilih, akhir pekan, ikon hari khusus,
+- **Penanda visual**: hari ini, tanggal terpilih, akhir pekan, ikon hari penting,
   dan ⚠ bila ada jadwal bentrok.
 - **Navigasi per bulan** lewat ‹/› dan tombol "Hari ini"; ketuk tanggal untuk
   membuka tampilan hari.
 
+## Hari penting manual (0.9.0)
+
+- **Hari penting** ditandai manual dari Pengaturan → kartu **Hari penting**
+  (terletak setelah Jadwal shalat): ketuk **+ Tambah**, isi nama, pilih
+  kategori, tanggal mulai, tanggal selesai (opsional), dan catatan (opsional).
+  Belum ada template libur nasional/hari besar bawaan.
+- **Enam kategori** dengan ikon masing-masing: Libur nasional 🎉, Cuti bersama
+  🧳, Hari keagamaan 🕌, Libur sekolah 🎒, Ulang tahun 🎂, dan Lainnya ⭐.
+  Kategori hanya penanda visual; tidak mengubah kegiatan atau warna kanvas.
+- **Satu hari atau rentang**: kosongkan tanggal selesai untuk satu hari; isi
+  tanggal selesai untuk rentang inklusif seperti libur sekolah atau Ramadan
+  (maksimal 366 hari). Tanggal selesai sebelum tanggal mulai ditolak dengan
+  pesan di dalam dialog. Nama dibatasi 60 karakter, catatan 200 karakter.
+- **Daftar di Pengaturan**: urut tanggal mulai, menampilkan ikon kategori,
+  judul, `Kategori · rentang tanggal · jumlah hari` (mis. "Libur sekolah ·
+  20 Des – 5 Jan 2027 · 17 hari" atau "Libur sekolah · 25 Des 2026"), dan
+  catatan. Ketuk baris untuk mengubah; tombol hapus meminta konfirmasi lalu
+  menawarkan **Urungkan** (toast 6 detik).
+- **Tampilan Hari**: chip/banner tipis di atas kartu timeline untuk setiap hari
+  penting yang aktif pada tanggal terpilih; ketuk chip untuk mengubahnya.
+  Chip dapat digeser ke samping bila lebih dari satu dan tidak menutupi
+  timeline maupun footer.
+- **Tampilan Minggu dan Bulan**: ikon kategori muncul di setiap hari yang
+  tercakup rentang, dan label aksesibilitas tanggal menyebut nama hari
+  pentingnya. Di Minggu ikon berada di kiri atas kepala kolom, di Bulan di kanan
+  atas sel tanggal (sebelah penanda bentrok).
+- **Kompatibel dengan data lama**: entri `{ id, date, title, type }` dari versi
+  sebelumnya tetap dibaca dan ditampilkan; saat dinormalisasi, `type: holiday`
+  menjadi kategori Libur nasional, `birthday` menjadi Ulang tahun, dan `special`
+  menjadi Lainnya, dengan rentang satu hari. Saat disimpan, entri memakai bentuk
+  baru `{ id, title, category, startDate, endDate, note, updatedAt }` di
+  `specialDays` yang sama (skema tetap versi 1).
+- **Ikut sinkron & cadangan**: karena tetap berada di `specialDays`, entri hari
+  penting otomatis ikut gabung sinkron real-time (termasuk tombstone), ekspor,
+  dan impor JSON. Pengurutan dokumen sinkron memakai `startDate`.
+
 ## Fitur Fase 6 (data & cadangan)
 
-- **Ekspor JSON**: mengunduh seluruh profil, kegiatan, hari khusus, dan pengaturan
+- **Ekspor JSON**: mengunduh seluruh profil, kegiatan, hari penting, dan pengaturan
   sebagai berkas `timeboxing-kids-YYYY-MM-DD.json` (tanpa cadangan internal).
 - **Impor JSON**: memilih berkas (maks. 2 MB), memvalidasi skema tanpa menyentuh
   data aktif, lalu menampilkan ringkasan jumlah data. Berkas rusak, skema asing,
@@ -191,7 +227,7 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   dari kartu Penyimpanan data. Baris data yang tidak valid dari file dilaporkan,
   bukan diimpor diam-diam.
 - **Peringatan penyimpanan**: kartu Penyimpanan data menampilkan jumlah profil,
-  kegiatan, hari khusus, ukuran data, dan status penyimpanan browser.
+  kegiatan, hari penting, ukuran data, dan status penyimpanan browser.
 
 ### Sinkron antarperangkat: Kode Sinkron, QR, dan link undangan
 
@@ -298,7 +334,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.12.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.0.
 
 ## Panel atas yang ringkas
 
@@ -334,14 +370,14 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | --- | --- | --- |
 | 2 | Buat/geser/resize/edit/hapus kegiatan, snapping 5 menit, durasi minimum 10 menit, touch gesture | **Selesai** |
 | 3 | Lane otomatis untuk kegiatan bertumpuk, peringatan konflik | **Selesai** |
-| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan & pinch zoom selesai; special day dan preset rentang waktu menyusul |
+| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan, pinch zoom & hari penting (0.9.0) selesai; preset rentang waktu menyusul |
 | 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
 | 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
 | 7 | PWA (manifest, service worker offline, kartu pasang aplikasi); uji perangkat Android fisik, performance | PWA **selesai**; uji Android fisik belum |
 | 8 | Sinkron real-time antarperangkat (Supabase Realtime broadcast + fallback polling) | **Selesai** |
 
 Tampilan Bulan menampilkan grid 6 minggu (Sen–Min) dengan jumlah kegiatan,
-titik warna profil, penanda hari ini/terpilih, dan ikon hari khusus. Ketuk
+titik warna profil, penanda hari ini/terpilih, dan ikon hari penting. Ketuk
 sebuah tanggal untuk membuka tampilan hari; tombol ‹/› melompat per bulan.
 
 ## Data dan privasi
@@ -398,6 +434,7 @@ time-boxing-for-kids/
     conflicts.js          # deteksi bentrok peserta
     navigation.js         # tanggal dan pemilihan tampilan
     periods.js            # preset rentang waktu & pengaturan jadwal shalat
+    special-days.js       # hari penting: model rentang, kategori, kartu & dialog (0.9.0)
     prayer-times.js       # hitung jadwal shalat offline (kriteria Kemenag)
     city-data.js          # muat/cari daftar kabupaten+kota secara lazily
     themes.js             # registry tema
@@ -775,6 +812,23 @@ hilang dalam ±1 detik sebelum sempat disentuh. Penyebabnya ada dua jalur:
 **Belum diuji:** perangkat Android fisik; bug dilaporkan dari penggunaan nyata
 di perangkat, tetapi verifikasi perbaikan dilakukan di Chrome headless dengan
 sentuhan CDP dan simulasi render ulang sinkron/muat ulang PWA.
+
+### Hari penting manual dengan rentang tanggal (0.9.0)
+
+Fitur baru: hari penting manual (libur nasional, cuti bersama, hari keagamaan,
+libur sekolah, ulang tahun, lainnya) dengan rentang tanggal inklusif, tetap di
+`specialDays` pada skema 1. Data lama `{ id, date, title, type }` tetap dibaca
+dan dimigrasikan saat normalisasi. Detail ada di SPEC §22.21.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 180 | Lokal (Chrome headless, CDP mouse + sentuhan, 500 px lalu 360 px): `t47` 72 asersi fitur — halaman versi 0.9.0; kartu "Hari penting" kosong + tombol Tambah 44 px; dialog baru memfokuskan nama, 6 kategori masing-masing 44 px (`national, collective, religious, school, birthday, other`, default Lainnya), tanggal mulai default tanggal terpilih, tombol Hapus tidak dirender; validasi judul kosong, tanggal selesai < mulai, dan rentang > 366 hari ditolak inline tanpa menutup dialog dan tanpa menyimpan; simpan rentang libur sekolah 5 hari (mulai–selesai inklusif) + catatan → toast "Hari penting ditambahkan.", id `special_...`, baris kartu menampilkan ikon 🎒, `Libur sekolah · 25 Des – 29 Des 2026 · 5 hari`, catatan, tombol ubah/hapus ≥44 px, statistik "Hari penting 1"; entri satu hari (ulang tahun, tanggal selesai kosong) menyimpan `endDate = startDate` dan daftar terurut tanggal; edit mempertahankan id, memperbarui judul/rentang/catatan dan `updatedAt` + toast "Hari penting diperbarui."; tampilan Hari menampilkan banner "Hari penting" berisi chip 44 px (judul + rentang) di atas kartu timeline tanpa menggeser footer, ketuk chip membuka editor, rentang mencakup hari tengah dan terakhir, di luar rentang tidak tampil; Minggu menandai 3 kolom dalam rentang dengan ikon 🎒 + kelas `has-special` + label "hari penting: …", Bulan menandai 6 hari rentang dengan 🎒 dan ulang tahun dengan 🎂, hari lain tanpa ikon; normalisasi: entri lama `holiday→national`, `birthday→birthday`, `special→other`, tanggal rusak dibuang; entri rentang baru bertahan, rentang terbalik dijepit jadi satu hari, kategori/end/note kosong mendapat default aman; `sameLocalData` true untuk urutan `specialDays` berbeda, `mergeDocs` mempertahankan field rentang hasil edit dan membuang entri yang dihapus, snapshot ekspor memuat `category, endDate, id, note, startDate, title, updatedAt`; hapus dari daftar meminta konfirmasi "Hapus hari penting", lalu toast "Hari penting dihapus." + Urungkan 44 px memulihkan entri, hapus dari dialog edit menutup dua dialog dan Urungkan memulihkan dengan `updatedAt` lebih baru; pada 360 px kartu dan dialog (mulai/selesai ≥100 px, opsi kategori 44 px) muat tanpa overflow horizontal, footer terlihat, tanpa exception. `t49` 161 asersi regresi UX 0.9.0 lulus (versi 0.9.0, cache SW `tbk-shell-v0.9.0-1` 41 entri, pil durasi 15/30/60 mnt + tutup 44 px, pilihan 60 mnt + Urungkan, petunjuk gestur 2×, pindah/resize + Urungkan, cue batas, "Buang perubahan?", Hapus + Urungkan, judul → beranda, "Ke sekarang", status simpan/sinkron/offline, label detik, reduced-motion, fokus keyboard, layout 500/360 px); `t44` 7 asersi pil durasi lintas sinkron/reload dan `t39` 39 asersi auto-scroll tetap lulus; tanpa exception | Lulus |
+| 181 | Live produksi (`?v=169d298`, HTTPS, `t50`, 176 asersi): hanya cache SW `tbk-shell-v0.9.0-1` (41 entri same-origin tanpa URL Supabase), import map 28 modul dan 25 sumber JS ber-`?v=169d298`, halaman versi 0.9.0 (`app-version` 0.9.0); seluruh skenario UX 0.9.0 lulus di produksi (status simpan/sinkron/offline, pil durasi + gema sinkron, pindah/resize, batas, editor, beranda, "Ke sekarang", layout 500/360 px tanpa overflow dengan footer terlihat); fitur hari penting juga diverifikasi live: hari penting rentang 3 hari disisipkan → banner Hari menampilkan chip 44 px 🎒 "Libur sekolah live 25 Des – 27 Des 2026" di atas kartu timeline tanpa overflow dengan footer terlihat, ketuk chip membuka editor terisi (judul, mulai, selesai, kategori `school`, tombol Hapus 44 px), Minggu menandai 3/3 kolom rentang dengan ikon 🎒 + `has-special` + label "hari penting", Bulan menandai 3/3 hari dengan ikon 🎒 + label kategori, kartu Pengaturan menampilkan baris `Libur sekolah · 25 Des – 27 Des 2026 · 3 hari` + catatan dengan tombol ≥44 px, dan banner hilang setelah entri dihapus; URL tetap `?v=169d298`, tanpa exception | Lulus |
+
+**Belum diuji:** interaksi dialog hari penting pada perangkat Android fisik
+(termasuk pemilih tanggal dan keyboard) serta sinkron dua perangkat nyata untuk
+entri rentang; verifikasi dilakukan di Chrome headless dengan CDP dan
+normalisasi/merge `supabase-sync.js` diuji langsung di halaman.
 
 ## Deployment GitHub Pages
 
