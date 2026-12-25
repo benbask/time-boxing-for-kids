@@ -298,7 +298,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.10.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.11.
 
 ## Panel atas yang ringkas
 
@@ -704,6 +704,49 @@ rasa tekan lama strip durasi pada layar sentuh fisik (diuji dengan event
 sentuhan CDP di Chrome headless). Verifikasi di atas memastikan tidak ada input yang menerima fokus saat editor
 dibuka, dan saat tinggi viewport menyusut atau visual viewport menyempit
 (termasuk bergeser), dialog tetap berada di area yang terlihat di atas keyboard.
+
+### Penyempurnaan UX sentuh 0.8.11
+
+Rangkaian penyempurnaan UX sentuh yang disetujui:
+
+- **Judul → beranda**: judul aplikasi adalah tombol sungguhan (`aria-label`
+  "Kembali ke hari ini", tinggi ≥44 px). Mengetuknya dari tampilan/tanggal lain
+  membuka Hari untuk tanggal hari ini, menutup menu dan dialog, mengembalikan
+  zoom ke 100% tanpa toast, lalu menggulir ke garis waktu sekarang. Di beranda,
+  ketukan tidak merender ulang dan tidak menulis data; hanya reset zoom dan
+  gulir ke sekarang.
+- **Undo**: toast **Urungkan** (±6 dtk) setelah pindah, ubah durasi, buat, dan
+  hapus kegiatan; undo memulihkan data dan memperbarui `updatedAt`.
+- **Ke sekarang**: tombol mengapung di dalam bingkai timeline saat garis
+  sekarang jauh dari layar; mengetuknya menggulir ke garis sekarang dan
+  memindahkan fokus ke region timeline.
+- **Status simpan/sinkron**: footer menampilkan "Tersimpan di perangkat",
+  "Menyinkronkan…", "Offline — perubahan akan disinkronkan", atau
+  "Gagal sinkron — coba lagi" sesuai status online dan event
+  `tbk:sync-status` dari `supabase-sync.js`.
+- **Petunjuk gestur kontekstual**: geser cepat di blok sebelum tahan → "Tahan
+  dulu untuk memindah"; tahan badan blok → "Tahan strip kecil untuk mengubah
+  durasi". Masing-masing maksimal 2× (`timeboxing-kids:gesture-hint-counts`).
+- **Cue batas**: saat pindah/ubah durasi mentok di 00:00, 23:59, atau durasi
+  minimum 10 menit, blok bergetar singkat (`navigator.vibrate(12)`) dan
+  menampilkan cincin halus 340 ms; tetap di batas tidak mengulang cue.
+  Mengetuk area kosong membuat blok lalu menampilkan pilihan durasi cepat
+  15/30/60 mnt.
+- **Editor**: menutup editor dengan perubahan belum disimpan (Batal, Escape,
+  klik latar) memunculkan konfirmasi "Buang perubahan?"; menghapus kegiatan
+  memakai konfirmasi eksplisit dan bisa diurungkan.
+- **Aksesibilitas**: cincin fokus keyboard 3 px di tombol, strip durasi menjadi
+  `<button>` dengan label "Majukan mulai"/"Perpanjang selesai", dan
+  `prefers-reduced-motion` mematikan animasi cue/toast/pulse.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 176 | Lokal (Chrome headless, sentuhan CDP, viewport 500 px, `t41`, 158 asersi): halaman versi 0.8.11, cache SW `tbk-shell-v0.8.11-1` 40 entri same-origin tanpa URL Supabase, import map 27 modul; judul `<button>` `aria-label="Kembali ke hari ini"` 214×44 px dengan `role="heading"` level 1, strip `<button tabindex="-1">` "Majukan mulai"/"Perpanjang selesai"; cincin fokus keyboard 3 px pada judul, tombol edit, dan aksi Urungkan; `prefers-reduced-motion` mematikan animasi cue batas (cincin tetap statis), toast, dan pulse dot; status footer berpindah "Tersimpan di perangkat" → "Menyinkronkan…" → "Gagal sinkron — coba lagi" → "Tersimpan di perangkat", offline via emulasi jaringan → "Offline — perubahan akan disinkronkan" dan edit lokal tetap tersimpan lalu kembali "Tersimpan di perangkat"; ketuk area kosong membuat blok 30 mnt jam 15:00 dan 17:00, pill durasi 15/30/60 mnt + tombol tutup 44 px tampil di atas footer dan di atas toast undo tanpa tumpang tindih, tekanan di luar pill menutupnya tanpa menghapus blok; pilih 60 mnt → "Durasi diubah menjadi 60 menit." + Urungkan mengembalikan 15:30; Urungkan pembuatan menghapus blok; petunjuk "Tahan dulu untuk memindah" dan "Tahan strip kecil untuk mengubah durasi" masing-masing tampil 2× lalu tidak lagi, tanpa mengubah waktu blok; pindah +30 mnt (10:30–12:00) + Urungkan kembali 10:00–11:30, resize selesai +20 mnt (10:00–11:50) + Urungkan kembali 11:30 dengan `updatedAt` baru; strip idle 20×2 px opacity 0,3 dan hanya strip yang di-resize membesar ke 34×6 px/0,85; batas 00:00, 23:59, dan durasi minimum 10 mnt masing-masing memicu satu `vibrate(12)` + kelas `is-limit-hit` yang hilang ±340 ms dan tidak berulang saat tetap di batas, batal tidak mengubah blok; editor kotor lalu Batal/Escape/klik latar memunculkan "Buang perubahan?" ("Lanjut mengedit" mempertahankan isian, "Buang perubahan" menutup tanpa menyimpan), editor bersih menutup tanpa tanya, Simpan normal, Hapus dengan konfirmasi eksplisit + Urungkan memulihkan kegiatan; dari tampilan Minggu/tanggal kemarin/zoom 200%/menu terbuka, ketuk judul → Hari tanggal hari ini, zoom 100% (tombol reset tersembunyi), menu tertutup, tanpa reload, `scrollTop` 446 ≈ target 446,8 dan garis sekarang terlihat; di beranda ketukan judul tidak merender ulang kartu, tidak menulis data, dan menggulir lagi ke sekarang tanpa toast; "Ke sekarang" tampil saat jauh (44×44 px, label, di dalam bingkai) lalu klik melompat 712 → 446 px, memfokuskan `#timelineScroll`, dan tombol menghilang; label sekarang `HH:mm:ss` berdetak tiap detik (09:43:46 → 09:43:47); regresi: grid minor Hari 15 mnt, 5 pita shalat 25 mnt (Bandar Lampung), footer terlihat dan tanpa overflow horizontal di 500 px maupun 360 px (judul 163×44 px); `t39` auto-scroll tetap lulus; tanpa exception | Lulus |
+| 177 | Live produksi (`?v=12f6e3f`, HTTPS, `t42`, 165 asersi): hanya cache SW `tbk-shell-v0.8.11-1` (40 entri same-origin tanpa URL Supabase), import map 27 modul dan 24 sumber JS termuat semuanya ber-`?v=12f6e3f`, halaman versi 0.8.11 dan `app-version` 0.8.11; skenario 0.8.11 yang sama lulus di produksi: cincin fokus 3 px, reduced-motion, status simpan/sinkron/offline, pembuatan blok 15:00 & 17:00 dengan pill durasi 15/30/60 mnt + Urungkan (ubah 60 mnt lalu kembali 15:30, buat lalu hapus), petunjuk gestur masing-masing 2×, pindah 10:30–12:00 dan resize 10:00–11:50 + Urungkan kembali 10:00–11:30, strip idle 20×2 px/0,3 dan aktif 34×6 px/0,85, cue batas 00:00/23:59/10 mnt satu getaran + `is-limit-hit` tanpa berulang, dialog "Buang perubahan?" (Batal/Escape/latar) serta Hapus + Urungkan, ketuk judul dari Minggu kemarin/zoom 200%/menu terbuka kembali ke Hari hari ini tanpa reload, ketukan di beranda tanpa render ulang, "Ke sekarang" melompat ke target 451,6 → `scrollTop` 451 dan memfokuskan timeline, label sekarang berdetak (09:48:53 → 09:48:54), grid minor 15 mnt, 5 pita shalat, layout 500 px & 360 px tanpa overflow dengan footer terlihat; URL tetap `?v=12f6e3f`, tanpa exception | Lulus |
+
+**Belum diuji:** getaran (`navigator.vibrate(12)`) dan rasa tekan lama pada
+perangkat Android fisik; di Chrome headless getaran diverifikasi lewat stub
+`navigator.vibrate`.
 
 ## Deployment GitHub Pages
 
