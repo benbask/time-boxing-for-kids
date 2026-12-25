@@ -19,6 +19,7 @@ import {
 import {
   specialCategory,
   specialDaysOn,
+  specialDaysSorted,
   specialRangeLabel,
 } from './special-days.js';
 import {
@@ -29,6 +30,7 @@ import {
 } from './prayer-times.js';
 import {
   addDays,
+  diffInDays,
   escapeHtml,
   formatDurationLabel,
   formatLongDate,
@@ -323,9 +325,11 @@ function specialBannerMarkup(data, dateKey) {
     return `<button type="button" class="special-chip" data-action="edit-special-day"
           data-special-id="${escapeHtml(entry.id)}"
           aria-label="Ubah hari penting: ${escapeHtml(entry.title)} (${escapeHtml(category.label)}, ${escapeHtml(specialRangeLabel(entry))})">
-          <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
-          <span class="special-chip-title">${escapeHtml(entry.title)}</span>
-          <span class="special-chip-range">${escapeHtml(specialRangeLabel(entry))}</span>
+          <span class="special-chip-tape">
+            <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
+            <span class="special-chip-title">${escapeHtml(entry.title)}</span>
+            <span class="special-chip-range">${escapeHtml(specialRangeLabel(entry))}</span>
+          </span>
         </button>`;
   }).join('')}
     </div>`;
@@ -416,7 +420,6 @@ function weekColumn(day, dateKey) {
     ? `<div class="week-now" style="top:${nowPlacement().top}"><span></span></div>`
     : '';
   const firstSpecial = day.specialDays[0] || null;
-  const specialCategoryMeta = firstSpecial ? specialCategory(firstSpecial.category) : null;
   const specialNames = day.specialDays.map((entry) => entry.title).join(', ');
   const specialAria = specialNames ? `, hari penting: ${specialNames}` : '';
   const hasSpecial = firstSpecial ? ' has-special' : '';
@@ -433,7 +436,6 @@ function weekColumn(day, dateKey) {
         aria-label="Buka ${day.weekdayLong}, ${formatLongDate(day.dateKey)}${escapeHtml(specialAria)}">
         <span class="week-wd">${day.weekdayShort}</span>
         <span class="week-num">${day.dayNumber}</span>
-        ${firstSpecial ? `<span class="week-special" aria-hidden="true" title="${escapeHtml(specialNames)}">${specialCategoryMeta.icon}</span>` : ''}
         ${day.conflictCount ? `<span class="week-conflict" aria-hidden="true">⚠</span>` : ''}
       </button>
       <div class="week-col-track" style="height:calc(var(--week-hour-height) * 24)">
@@ -466,6 +468,53 @@ function weekPrayerMarkersMarkup(data, dateKey) {
     </div>`;
 }
 
+/**
+ * Frosted ribbons floating over the top of the Week grid, each stretched from
+ * the first to the last visible day of one special-day range.
+ */
+function weekSpecialRibbonsMarkup(data, summary) {
+  const days = summary?.days || [];
+  if (!days.length) return '';
+  const weekStart = days[0].dateKey;
+  const weekEnd = days[days.length - 1].dateKey;
+  const rowEnds = [];
+  const ribbons = [];
+
+  specialDaysSorted(data).forEach((entry) => {
+    const start = entry.startDate || entry.date || '';
+    const end = entry.endDate || start;
+    if (!start || !end || end < weekStart || start > weekEnd) return;
+    const startCol = Math.max(0, diffInDays(weekStart, start));
+    const endCol = Math.min(days.length - 1, diffInDays(weekStart, end));
+    if (startCol > endCol) return;
+
+    let row = 0;
+    while (rowEnds[row] !== undefined && rowEnds[row] >= startCol) row += 1;
+    rowEnds[row] = endCol;
+
+    const span = endCol - startCol + 1;
+    const category = specialCategory(entry.category);
+    const narrow = span === 1;
+    const label = `Ubah hari penting: ${entry.title} (${category.label}, ${specialRangeLabel(entry)})`;
+    const leftPct = (startCol / 7 * 100).toFixed(4);
+    const widthPct = (span / 7 * 100).toFixed(4);
+    ribbons.push(`
+      <button type="button" class="special-chip week-ribbon-chip${narrow ? ' is-narrow' : ''}"
+        data-action="edit-special-day" data-special-id="${escapeHtml(entry.id)}"
+        style="--ribbon-left:${leftPct}%;--ribbon-width:${widthPct}%;--ribbon-row:${row}"
+        title="${escapeHtml(`${entry.title} · ${specialRangeLabel(entry)}`)}"
+        aria-label="${escapeHtml(label)}">
+        <span class="special-chip-tape week-ribbon-tape">
+          <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
+          ${narrow ? '' : `<span class="week-ribbon-title">${escapeHtml(entry.title)}</span>`}
+        </span>
+      </button>`);
+  });
+
+  if (!ribbons.length) return '';
+  return `<div class="week-ribbon-layer" role="group" aria-label="Hari penting minggu ini">${ribbons.join('')}</div>`;
+}
+
 function weekViewMarkup(data) {
   const dateKey = data.settings.selectedDate;
   const summary = weekSummary(data, dateKey);
@@ -481,14 +530,17 @@ function weekViewMarkup(data) {
         </div>
         <button type="button" class="btn btn-ghost btn-sm" data-action="go-today">Minggu ini</button>
       </div>
-      <div class="week-scroll">
-        <div class="week-grid">
-          <div class="week-gutter" aria-hidden="true">${weekHourLabels()}</div>
-          <div class="week-cols">
-            ${summary.days.map((day) => weekColumn(day, dateKey)).join('')}
-            ${prayerMarkers}
+      <div class="week-stage">
+        <div class="week-scroll">
+          <div class="week-grid">
+            <div class="week-gutter" aria-hidden="true">${weekHourLabels()}</div>
+            <div class="week-cols">
+              ${summary.days.map((day) => weekColumn(day, dateKey)).join('')}
+              ${prayerMarkers}
+            </div>
           </div>
         </div>
+        ${weekSpecialRibbonsMarkup(data, summary)}
       </div>
       <p class="period-hint">Geser ke kiri/kanan untuk pindah minggu · tahan blok lalu geser untuk pindah hari · cubit untuk zoom · ketuk blok untuk mengubah. <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button></p>
     </div>`;

@@ -221,11 +221,18 @@
   min-height: 0;
 }
 
+/* Frosted plastic-tape ribbon floating over the top of the timeline card.
+   It overlays the canvas instead of taking layout height away from it. */
 .special-banner {
-  flex: none;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35; /* above .notice-layer (30) and the timeline card */
   display: flex;
-  gap: 6px;
-  padding: 2px 2px 8px;
+  gap: 2px;
+  max-width: calc(100% - 20px);
+  padding: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
@@ -234,44 +241,111 @@
 
 .special-banner::-webkit-scrollbar { display: none; }
 
+/* The button is the 44px touch target; the visible tape inside is slim. */
 .special-chip {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 5px 12px;
-  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
-  color: var(--text);
+  justify-content: center;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font: inherit;
-  font-size: 0.83rem;
   cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.special-chip:hover {
-  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+.special-chip-tape {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  max-width: 100%;
+  padding: 0 11px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 58%);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 52%) 0%, rgb(255 255 255 / 16%) 55%, rgb(255 255 255 / 30%) 100%),
+    color-mix(in srgb, var(--primary) 17%, transparent);
+  -webkit-backdrop-filter: blur(9px) saturate(150%);
+  backdrop-filter: blur(9px) saturate(150%);
+  box-shadow:
+    0 2px 7px rgb(15 45 55 / 14%),
+    inset 0 1px 0 rgb(255 255 255 / 72%),
+    inset 0 -1px 0 rgb(255 255 255 / 20%);
+  color: var(--text);
+  font-size: 0.76rem;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Diagonal glossy sheen like clear plastic tape. */
+.special-chip-tape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, rgb(255 255 255 / 48%) 0%, rgb(255 255 255 / 10%) 34%, transparent 52%);
+  pointer-events: none;
+}
+
+.special-chip:hover .special-chip-tape,
+.special-chip:focus-visible .special-chip-tape {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 60%) 0%, rgb(255 255 255 / 22%) 55%, rgb(255 255 255 / 36%) 100%),
+    color-mix(in srgb, var(--primary) 24%, transparent);
+  box-shadow:
+    0 3px 10px rgb(15 45 55 / 18%),
+    inset 0 1px 0 rgb(255 255 255 / 80%),
+    inset 0 -1px 0 rgb(255 255 255 / 26%);
+}
+
+.special-chip:focus-visible { outline: none; }
+.special-chip:focus-visible .special-chip-tape {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5.5px var(--primary),
+    0 3px 10px rgb(15 45 55 / 18%);
+}
+
+.special-chip-icon,
+.special-chip-title,
+.special-chip-range {
+  position: relative;
+  z-index: 1;
 }
 
 .special-chip-icon {
-  font-size: 1rem;
+  flex: none;
+  font-size: 0.92rem;
   line-height: 1;
 }
 
 .special-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .special-chip-range {
-  color: var(--text-muted);
-  font-size: 0.76rem;
-  white-space: nowrap;
+  flex: none;
+  color: color-mix(in srgb, var(--text) 68%, transparent);
+  font-size: 0.68rem;
+  font-weight: 600;
 }
 
-/* Notices float over the timeline; keep them below the special-day chips. */
-.special-banner + .notice-layer { top: 58px; }
+/* Notices float over the timeline; keep them below the special-day ribbon. */
+.special-banner + .notice-layer { top: 54px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .special-chip-tape { transition: none; }
+}
 
 .timeline-card {
   display: flex;
@@ -982,6 +1056,8 @@ body.is-focus .notice-layer {
   right: 12px;
 }
 
+body.is-focus .special-banner + .notice-layer { top: 50px; }
+
 body.is-focus .timeline-card {
   flex: 1;
   min-height: 0;
@@ -1156,12 +1232,22 @@ body.is-gesturing {
   will-change: transform;
 }
 
+/* Wrapper so the special-day ribbons can float over the scrolled grid and
+   stay pinned right below the sticky day headers. */
+.week-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  --week-gutter: 42px;
+  --week-head-height: 44px;
+}
+
 .week-grid {
   --week-hour-height-base: 34px;
   --week-hour-height: calc(var(--week-hour-height-base) * var(--zoom, 1));
   --grid-hour: var(--week-hour-height);
-  --week-gutter: 42px;
-  --week-head-height: 44px;
   display: grid;
   grid-template-columns: var(--week-gutter) minmax(0, 1fr);
   min-width: 100%;
@@ -1244,14 +1330,55 @@ body.is-gesturing {
 .week-col.is-selected .week-col-head { color: var(--primary-strong); }
 .week-wd { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .week-num { font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.week-special, .week-conflict {
+.week-conflict {
   position: absolute;
   top: 2px;
   right: 2px;
   font-size: 0.62rem;
+  color: var(--warning);
 }
-.week-special { left: 2px; right: auto; }
-.week-conflict { color: var(--warning); }
+
+/* Frosted ribbon across the week columns, from the first to the last visible
+   day of a special-day range. It floats above the scrolled grid and stays
+   pinned below the sticky header, starting after the hour gutter. */
+.week-ribbon-layer {
+  position: absolute;
+  left: var(--week-gutter);
+  right: 0;
+  top: var(--week-head-height);
+  height: 0;
+  z-index: 14;
+  pointer-events: none;
+}
+.week-ribbon-chip {
+  position: absolute;
+  top: calc(var(--ribbon-row, 0) * 44px);
+  left: var(--ribbon-left, 0%);
+  width: calc(var(--ribbon-width, 100%) - 6px);
+  height: 44px;
+  margin-left: 3px;
+  z-index: 1;
+}
+.week-ribbon-tape {
+  width: 100%;
+  height: 24px;
+  padding: 0 5px;
+  gap: 3px;
+  border-radius: 5px;
+  font-size: 0.64rem;
+  justify-content: center;
+}
+.week-ribbon-chip.is-narrow .week-ribbon-tape { padding: 0; }
+.week-ribbon-chip .special-chip-icon { font-size: 0.82rem; }
+.week-ribbon-title {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
 
 .week-col-track {
   position: relative;
@@ -1606,19 +1733,21 @@ body.is-gesturing {
 
 @media (max-width: 620px) {
   .timeline { --callout-space: 175px; }
-  .week-grid { --week-hour-height-base: 30px; --week-gutter: 38px; }
+  .week-grid { --week-hour-height-base: 30px; }
+  .week-stage { --week-gutter: 38px; }
   .week-hour { font-size: 0.58rem; }
   .week-event { font-size: 0.58rem; padding-left: 3px; }
 }
 
 @media (max-width: 360px) {
-  .week-grid { --week-gutter: 34px; }
+  .week-stage { --week-gutter: 34px; }
   .week-hour { font-size: 0.54rem; right: 2px; }
   .week-event { font-size: 0.55rem; }
 }
 
 @media (min-width: 900px) {
-  .week-grid { --week-hour-height-base: 44px; --week-gutter: 56px; }
+  .week-grid { --week-hour-height-base: 44px; }
+  .week-stage { --week-gutter: 56px; }
   .week-event { font-size: 0.68rem; }
 }
 
