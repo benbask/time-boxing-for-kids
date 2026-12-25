@@ -1246,7 +1246,23 @@ function formatLastSynced(iso) {
   });
 }
 
+function notifySyncStatus() {
+  try {
+    window.dispatchEvent(new CustomEvent('tbk:sync-status', {
+      detail: {
+        connected: isConnected(),
+        state: syncStatus.state,
+        realtime: realtimeStatus,
+        online: navigator.onLine !== false,
+      },
+    }));
+  } catch {
+    /* the footer status indicator is best-effort */
+  }
+}
+
 function renderStatus() {
+  notifySyncStatus();
   if (!els.statusLine) return;
   let text;
   switch (syncStatus.state) {

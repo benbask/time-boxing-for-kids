@@ -1567,3 +1567,137 @@ body.is-gesturing {
   .week-grid { --week-hour-height-base: 44px; --week-gutter: 56px; }
   .week-event { font-size: 0.68rem; }
 }
+
+/* ------------------------------------------- 0.8.11 direct-manipulation UI --- */
+
+/* Resize strips are real buttons for assistive tech; keep their faded look. */
+.event-resize {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.event-edit:focus-visible { outline-offset: -2px; }
+.event-resize:focus-visible { outline-offset: -3px; }
+
+/* Floating shortcut back to the current-time line (day view, today only). */
+.now-jump {
+  position: absolute;
+  right: 14px;
+  bottom: 92px;
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.now-jump[hidden] { display: none; }
+.now-jump:hover { background: var(--surface-2); }
+.now-jump:focus-visible { outline-offset: 2px; }
+
+.now-jump-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--now);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--now) 22%, transparent);
+}
+
+/* Quick duration choices shown right after a tap creates a block. */
+.duration-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 5px 6px 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.duration-pill[hidden] { display: none; }
+
+.duration-pill-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.duration-pill-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.duration-pill-btn:hover {
+  border-color: var(--primary);
+  background: var(--surface-3);
+}
+
+.duration-pill-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.duration-pill-close:hover { background: var(--surface-2); color: var(--text); }
+
+@media (max-width: 380px) {
+  .duration-pill { padding-left: 6px; gap: 4px; }
+  .duration-pill-label { display: none; }
+  .duration-pill-btn { padding: 0 9px; }
+}
+
+/* Boundary cue when a drag clamps at 00:00, 23:59 or the 10-minute minimum. */
+.event-block.is-limit-hit {
+  animation: block-limit 0.34s ease-out;
+}
+
+@keyframes block-limit {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--warning) 65%, transparent), var(--shadow-sm); }
+  45% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 55%, transparent), var(--shadow-sm); }
+  100% { box-shadow: 0 0 0 0 transparent, var(--shadow-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-block.is-limit-hit {
+    animation: none !important;
+    box-shadow: 0 0 0 3px var(--warning);
+  }
+}

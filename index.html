@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Time Boxing for Kids</title>
-  <meta name="app-version" content="0.8.10">
+  <meta name="app-version" content="0.8.11">
   <meta name="description" content="Jadwal keluarga sederhana dalam satu garis waktu visual. Tanpa login, data tersimpan di browser dan sinkron opsional antarperangkat.">
   <meta name="theme-color" content="#1f9d8f">
   <!-- PWA: installable di Android/desktop, mode standalone, dan app shell offline. -->
@@ -68,13 +68,13 @@
 
   <div class="app">
     <header class="app-header">
-      <div class="brand">
+      <button type="button" class="brand brand-home" data-action="go-home" aria-label="Kembali ke hari ini" title="Kembali ke hari ini">
         <span class="brand-mark" aria-hidden="true">⏰</span>
-        <div class="brand-text">
-          <h1>Time Boxing for Kids</h1>
-          <p>Jadwal keluarga dalam satu garis waktu</p>
-        </div>
-      </div>
+        <span class="brand-text">
+          <span class="brand-title" role="heading" aria-level="1">Time Boxing for Kids</span>
+          <span class="brand-sub">Jadwal keluarga dalam satu garis waktu</span>
+        </span>
+      </button>
 
       <nav class="main-nav" aria-label="Navigasi utama">
         <button type="button" class="nav-icon-btn" data-action="set-view" data-view="day" aria-label="Kalender" title="Kalender">
@@ -280,14 +280,17 @@
         <div class="card">
           <h3 class="card-title">Tentang</h3>
           <p class="card-sub">
-            Time Boxing for Kids versi 0.8.10. Aplikasi statis dengan penyimpanan lokal yang bisa dipasang sebagai PWA dan dipakai offline; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual) dengan pembaruan real-time.
+            Time Boxing for Kids versi 0.8.11. Aplikasi statis dengan penyimpanan lokal yang bisa dipasang sebagai PWA dan dipakai offline; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual) dengan pembaruan real-time.
           </p>
         </div>
       </section>
     </main>
 
     <footer class="app-footer">
-      <span>Data tersimpan di browser perangkat ini. Sinkron bersifat opsional.</span>
+      <span id="saveStatus" class="save-status" data-state="saved" role="status" aria-live="polite">
+        <span class="save-dot" aria-hidden="true"></span><span id="saveStatusText">Tersimpan di perangkat</span>
+      </span>
+      <span class="footer-note">Data tersimpan di browser perangkat ini. Sinkron bersifat opsional.</span>
     </footer>
   </div>
 
@@ -437,7 +440,10 @@
     </div>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMessage" class="toast-message"></span>
+    <button type="button" id="toastAction" class="toast-action" hidden></button>
+  </div>
 
   <noscript>
     <p class="noscript">Aplikasi ini membutuhkan JavaScript. Aktifkan JavaScript di browser untuk melanjutkan.</p>

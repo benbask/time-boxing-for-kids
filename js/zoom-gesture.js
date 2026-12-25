@@ -474,10 +474,11 @@ export function syncZoomControls() {
   });
 }
 
-export function resetZoom() {
+export function resetZoom({ silent = false } = {}) {
   const changed = Math.abs(currentZoom() - 1) > 0.01;
+  if (!changed) return;
   setZoom(1);
-  if (changed) showToast('Zoom kembali 100%.');
+  if (!silent) showToast('Zoom kembali 100%.');
 }
 
 function scrollerFor(target) {

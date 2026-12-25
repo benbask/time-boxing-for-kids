@@ -5,11 +5,13 @@
  */
 
 import { getData, update } from './state.js';
-import { confirmAction, showToast } from './ui.js';
+import { confirmAction, showToast, showUndoToast } from './ui.js';
 import { escapeHtml } from './utils.js';
 
 const els = {};
 let editingId = null;
+let baseline = null;
+let closePromptPending = false;
 let viewportFrame = 0;
 let viewportTimer = 0;
 let viewportTracking = false;
@@ -93,9 +95,54 @@ function renderProfileOptions(profiles, selectedIds) {
     </label>`).join('');
 }
 
+function captureFormState() {
+  return {
+    title: els.title.value,
+    note: els.note.value,
+    profileIds: checkedProfileIds().slice().sort(),
+  };
+}
+
+function isDirty() {
+  if (!baseline || !els.dialog?.open) return false;
+  const current = captureFormState();
+  return current.title !== baseline.title
+    || current.note !== baseline.note
+    || current.profileIds.join('|') !== baseline.profileIds.join('|');
+}
+
 function closeEditor() {
   editingId = null;
-  if (els.dialog.open) els.dialog.close();
+  baseline = null;
+  closePromptPending = false;
+  if (els.dialog?.open) els.dialog.close();
+}
+
+/** Close without a dirty confirmation; used when the app navigates home. */
+export function dismissEventEditor() {
+  closeEditor();
+}
+
+async function requestCloseEditor() {
+  if (!els.dialog?.open || closePromptPending) return;
+  if (!isDirty()) {
+    closeEditor();
+    return;
+  }
+  closePromptPending = true;
+  let discard = false;
+  try {
+    discard = await confirmAction({
+      title: 'Buang perubahan?',
+      message: 'Perubahan pada kegiatan ini belum disimpan.',
+      confirmLabel: 'Buang perubahan',
+      cancelLabel: 'Lanjut mengedit',
+      danger: true,
+    });
+  } finally {
+    closePromptPending = false;
+  }
+  if (discard && els.dialog?.open) closeEditor();
 }
 
 export function openEventEditor(eventId) {
@@ -110,6 +157,9 @@ export function openEventEditor(eventId) {
   els.note.value = event.note || '';
   els.time.textContent = `${event.start.slice(11, 16)} – ${event.end.slice(11, 16)}`;
   renderProfileOptions(data.profiles, event.profileIds);
+  const state = captureFormState();
+  state.profileIds = [...event.profileIds].sort();
+  baseline = state;
 
   els.dialog.showModal();
   // Focus the dialog itself, never the title input: opening the editor on a
@@ -162,17 +212,30 @@ async function handleDelete() {
 
   const confirmed = await confirmAction({
     title: `Hapus kegiatan "${event.title}"?`,
-    message: `${event.start.slice(11, 16)} – ${event.end.slice(11, 16)} akan dihapus dari kalender keluarga. Tindakan ini tidak dapat dibatalkan.`,
+    message: `${event.start.slice(11, 16)} – ${event.end.slice(11, 16)} akan dihapus dari kalender keluarga.`,
     confirmLabel: 'Hapus kegiatan',
   });
   if (!confirmed) return;
 
+  const before = JSON.parse(JSON.stringify(event));
   closeEditor();
   const saved = update((draft) => {
     draft.events = draft.events.filter((entry) => entry.id !== targetId);
   });
-  if (saved) showToast('Kegiatan dihapus.');
-  else showToast('Data gagal disimpan. Penyimpanan browser mungkin penuh.');
+  if (!saved) {
+    showToast('Data gagal disimpan. Penyimpanan browser mungkin penuh.');
+    return;
+  }
+  showUndoToast('Kegiatan dihapus.', () => {
+    let restored = false;
+    const undone = update((draft) => {
+      if (draft.events.some((entry) => entry.id === before.id)) return;
+      draft.events.push({ ...before, updatedAt: new Date().toISOString() });
+      restored = true;
+    });
+    if (undone && restored) showToast('Kegiatan dikembalikan.');
+    else showToast('Tidak bisa mengurungkan penghapusan.');
+  });
 }
 
 export function initEventEditor() {
@@ -196,15 +259,28 @@ export function initEventEditor() {
       showToast('Terjadi kesalahan. Coba lagi.');
     });
   });
-  els.cancel.addEventListener('click', closeEditor);
+  const requestClose = () => {
+    requestCloseEditor().catch((error) => {
+      console.error('[event-editor] Tutup editor gagal.', error);
+      showToast('Terjadi kesalahan. Coba lagi.');
+    });
+  };
 
+  els.cancel.addEventListener('click', requestClose);
+
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    requestClose();
+  });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) closeEditor();
+    if (event.target === dialog) requestClose();
   });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     stopViewportTracking();
     editingId = null;
+    baseline = null;
+    closePromptPending = false;
     els.error.hidden = true;
   });
 }

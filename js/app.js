@@ -4,9 +4,15 @@
  * Modules own their rendering; this file owns wiring, dialogs and toasts.
  */
 
-import { dismissNotice, renderCalendar, refreshNowIndicator } from './calendar.js';
+import {
+  dismissNotice,
+  hideDurationPill,
+  refreshNowIndicator,
+  renderCalendar,
+  scrollToNow,
+} from './calendar.js';
 import { initDataTransfer } from './data-transfer.js';
-import { initEventEditor, openEventEditor } from './event-editor.js';
+import { dismissEventEditor, initEventEditor, openEventEditor } from './event-editor.js';
 import { initCalendarInteractions } from './event-interactions.js';
 import {
   dateHeadline,
@@ -41,8 +47,16 @@ import {
   resolveSavedCity,
   searchCities,
 } from './city-data.js';
-import { confirmAction, initConfirmDialog, showToast } from './ui.js';
-import { escapeHtml, formatBytes, formatLongDate, todayKey, uid } from './utils.js';
+import { confirmAction, initConfirmDialog, showToast, showUndoToast } from './ui.js';
+import {
+  escapeHtml,
+  eventStartMinutes,
+  formatBytes,
+  formatLongDate,
+  minutesToTime,
+  todayKey,
+  uid,
+} from './utils.js';
 import { initWeekDrag } from './week-drag.js';
 import { initSwipeNavigation } from './swipe-navigation.js';
 import { initPinchZoom, refreshBlockDetail, resetZoom, syncZoomControls } from './zoom-gesture.js';
@@ -357,6 +371,129 @@ function renderAll() {
   applyChrome(data);
 
   maybeShowGestureHint(data);
+  renderSaveStatus();
+}
+
+/* ------------------------------------------------------- home & save status --- */
+
+let syncSnapshot = { connected: false, state: 'idle' };
+
+function closeOverflowMenus() {
+  document.querySelectorAll('.overflow-menu[open]').forEach((menu) => {
+    menu.open = false;
+  });
+}
+
+function isAtHome(data = getData()) {
+  return data.settings.currentView === 'day' && data.settings.selectedDate === todayKey();
+}
+
+/** Title tap: Day view, today, 100% zoom, no open menu, scroll back to now. */
+function goHome() {
+  closeViewMenu();
+  closeOverflowMenus();
+  if (els.profileDialog?.open) els.profileDialog.close();
+  dismissEventEditor();
+  resetZoom({ silent: true });
+
+  if (isAtHome()) {
+    // Already home: no store write and no calendar re-render (no flicker).
+    scrollToNow();
+    return;
+  }
+
+  update((draft) => {
+    draft.settings.currentView = 'day';
+    draft.settings.selectedDate = todayKey();
+  });
+  scrollToNow();
+}
+
+function renderSaveStatus() {
+  const host = document.getElementById('saveStatus');
+  const label = document.getElementById('saveStatusText');
+  if (!host || !label) return;
+
+  let state = 'saved';
+  let text = 'Tersimpan di perangkat';
+  if (navigator.onLine === false) {
+    state = 'offline';
+    text = 'Offline — perubahan akan disinkronkan';
+  } else if (syncSnapshot.connected) {
+    if (syncSnapshot.state === 'syncing') {
+      state = 'syncing';
+      text = 'Menyinkronkan…';
+    } else if (syncSnapshot.state === 'offline') {
+      state = 'offline';
+      text = 'Offline — perubahan akan disinkronkan';
+    } else if (syncSnapshot.state === 'error') {
+      state = 'error';
+      text = 'Gagal sinkron — coba lagi';
+    }
+  }
+
+  if (host.dataset.state !== state) host.dataset.state = state;
+  if (label.textContent !== text) label.textContent = text;
+}
+
+function applySyncSnapshot(detail = {}) {
+  syncSnapshot = {
+    connected: Boolean(detail.connected),
+    state: typeof detail.state === 'string' ? detail.state : 'idle',
+  };
+  renderSaveStatus();
+}
+
+function restoreEventSnapshot(before) {
+  let restored = false;
+  const saved = update((draft) => {
+    const index = draft.events.findIndex((entry) => entry.id === before.id);
+    const restoredEvent = { ...before, updatedAt: new Date().toISOString() };
+    if (index === -1) draft.events.push(restoredEvent);
+    else draft.events[index] = restoredEvent;
+    restored = true;
+  });
+  if (saved && restored) showToast('Perubahan diurungkan.');
+  else showToast('Tidak bisa mengurungkan perubahan.');
+}
+
+function applyQuickDuration(minutes) {
+  const pill = document.getElementById('durationPill');
+  const eventId = pill?.dataset.eventId || '';
+  if (!pill || !eventId || !minutes) return;
+
+  const event = getData().events.find((entry) => entry.id === eventId);
+  if (!event) {
+    hideDurationPill();
+    return;
+  }
+
+  const dateKey = String(event.start).slice(0, 10);
+  const start = eventStartMinutes(event);
+  const end = Math.min(1439, start + minutes);
+  if (end <= start) {
+    showToast('Durasi tidak cukup di akhir hari.');
+    return;
+  }
+
+  const before = JSON.parse(JSON.stringify(event));
+  const saved = update((draft) => {
+    const target = draft.events.find((entry) => entry.id === eventId);
+    if (!target) return;
+    target.end = `${dateKey}T${minutesToTime(end)}`;
+    target.updatedAt = new Date().toISOString();
+  });
+  if (!saved) {
+    showToast('Data gagal disimpan. Penyimpanan browser mungkin penuh.');
+    return;
+  }
+
+  hideDurationPill();
+  const actual = end - start;
+  const message = actual === minutes
+    ? `Durasi diubah menjadi ${minutes} menit.`
+    : `Durasi diubah menjadi ${actual} menit karena mendekati akhir hari.`;
+  showUndoToast(message, () => restoreEventSnapshot(before));
 }
 
 /* ------------------------------------------------------------------ mutate --- */
@@ -543,6 +680,18 @@ async function handleActionClick(event) {
     case 'reset-zoom':
       resetZoom();
       break;
+    case 'go-home':
+      goHome();
+      break;
+    case 'jump-now':
+      scrollToNow({ focusRegion: true });
+      break;
+    case 'quick-duration':
+      applyQuickDuration(Number(actionTarget.dataset.minutes) || 0);
+      break;
+    case 'dismiss-duration-pill':
+      hideDurationPill();
+      break;
     case 'shift-date':
       moveSelectedPeriod(Number(actionTarget.dataset.days) || 0);
       break;
@@ -671,6 +820,10 @@ async function handleActionClick(event) {
 /* -------------------------------------------------------------------- boot --- */
 
 function bindEvents() {
+  window.addEventListener('tbk:sync-status', (event) => applySyncSnapshot(event.detail));
+  window.addEventListener('online', renderSaveStatus);
+  window.addEventListener('offline', renderSaveStatus);
+
   document.addEventListener('click', (event) => {
     // A menu closes as soon as one of its actions is used, and when the tap
     // lands anywhere outside it.

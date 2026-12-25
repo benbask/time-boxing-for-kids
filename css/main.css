@@ -42,6 +42,16 @@ button { cursor: pointer; }
   outline-offset: 2px;
 }
 
+/* Explicit keyboard ring for every interactive control, including controls
+   inside headers and dialogs that reset their own chrome. */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px; height: 1px;
@@ -97,7 +107,23 @@ button { cursor: pointer; }
   align-items: center;
   gap: 12px;
   min-width: 0;
+  min-height: 44px;
+  /* A real button so the title is reachable by keyboard and touch. */
+  padding: 4px 8px 4px 4px;
+  margin: -4px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+
+.brand:hover { background: var(--surface-2); }
+.brand:active { background: var(--surface-3); }
+.brand:focus-visible { outline-offset: 0; }
 
 .brand-mark {
   display: grid;
@@ -111,9 +137,14 @@ button { cursor: pointer; }
   font-size: 22px;
 }
 
-.brand-text { min-width: 0; }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
-.brand-text h1 {
+.brand-text .brand-title {
+  display: block;
   font-size: 1.06rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -122,7 +153,8 @@ button { cursor: pointer; }
   text-overflow: ellipsis;
 }
 
-.brand-text p {
+.brand-text .brand-sub {
+  display: block;
   font-size: 0.78rem;
   color: var(--text-muted);
   white-space: nowrap;
@@ -176,15 +208,54 @@ button { cursor: pointer; }
 
 .app-footer {
   flex: none;
-  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 12px;
+  padding: 7px 16px calc(7px + env(safe-area-inset-bottom));
   text-align: center;
   font-size: 0.76rem;
+  line-height: 1.35;
   color: var(--text-muted);
   background: var(--header-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
 }
+
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.save-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.save-status[data-state="syncing"] { color: var(--primary-strong); }
+.save-status[data-state="offline"] { color: var(--warning); }
+.save-status[data-state="error"] { color: var(--danger); }
+.save-status[data-state="offline"] .save-dot { background: var(--warning); }
+.save-status[data-state="error"] .save-dot { background: var(--danger); }
+.save-status[data-state="syncing"] .save-dot {
+  animation: save-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes save-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+.footer-note { min-width: 0; }
 
 .view {
   display: flex;
@@ -1648,12 +1719,16 @@ a.btn {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: calc(60px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 80;
-  max-width: min(420px, calc(100vw - 32px));
-  padding: 12px 18px;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 10px 18px;
+  border-radius: 18px;
   background: var(--text);
   color: var(--surface);
   box-shadow: var(--shadow);
@@ -1662,6 +1737,48 @@ a.btn {
 }
 
 .toast[hidden] { display: none; }
+
+.toast.is-showing { animation: toast-in 0.18s ease-out; }
+
+.toast-message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.toast-action {
+  flex: none;
+  min-height: 44px;
+  margin: -4px -10px -4px 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.toast-action:hover { background: var(--primary-strong); }
+.toast-action[hidden] { display: none; }
+.toast-action:focus-visible {
+  outline: 3px solid var(--surface);
+  outline-offset: 2px;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 360px) {
+  .footer-note { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast.is-showing { animation: none !important; }
+  .save-status[data-state="syncing"] .save-dot { animation: none !important; }
+}
 
 .noscript {
   padding: 20px;

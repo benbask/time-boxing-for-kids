@@ -17,9 +17,10 @@
  * journeys need no release-and-scroll.
  */
 
+import { hideDurationPill, showDurationPill } from './calendar.js';
 import { openEventEditor } from './event-editor.js';
 import { getData, update } from './state.js';
-import { showToast } from './ui.js';
+import { showToast, showUndoToast } from './ui.js';
 import {
   eventEndMinutes,
   eventStartMinutes,
@@ -47,6 +48,15 @@ const AUTOSCROLL_ZONE_RATIO = 0.14;
 const AUTOSCROLL_MIN_SPEED = 48; // px/s at the inner edge of the hot zone
 const AUTOSCROLL_MAX_SPEED = 240; // px/s at or past the frame edge
 const AUTOSCROLL_DIR_FLIP_PX = 3;
+/** Contextual gesture hints are shown only for the first few times. */
+const HINT_COUNTS_KEY = 'timeboxing-kids:gesture-hint-counts';
+const HINT_SHOW_LIMIT = 2;
+const HINT_MESSAGES = {
+  move: 'Tahan dulu untuk memindah',
+  strip: 'Tahan strip kecil untuk mengubah durasi',
+};
+const LIMIT_FLASH_MS = 340;
+const LIMIT_VIBRATE_MS = 12;
 
 let stage = null;
 let suppressClickUntil = 0;
@@ -64,6 +74,49 @@ function clamp(value, min, max) {
 
 function findEvent(eventId) {
   return getData().events.find((entry) => entry.id === eventId) || null;
+}
+
+function cloneEvent(event) {
+  return JSON.parse(JSON.stringify(event));
+}
+
+/** Show a contextual hint only for the first few occurrences of each gesture. */
+function maybeContextHint(kind) {
+  const message = HINT_MESSAGES[kind];
+  if (!message) return;
+  let counts = {};
+  try {
+    counts = JSON.parse(localStorage.getItem(HINT_COUNTS_KEY) || '{}') || {};
+  } catch {
+    counts = {};
+  }
+  const seen = Number(counts[kind]) || 0;
+  if (seen >= HINT_SHOW_LIMIT) return;
+  counts[kind] = seen + 1;
+  try {
+    localStorage.setItem(HINT_COUNTS_KEY, JSON.stringify(counts));
+  } catch {
+    /* storage may be unavailable; the hint is still shown */
+  }
+  showToast(message, { duration: 2400 });
+}
+
+/** Restore one event snapshot after an undo, announcing the result. */
+function restoreEventAfterUndo(eventId, before, mode) {
+  let restored = false;
+  const saved = update((draft) => {
+    const target = draft.events.find((entry) => entry.id === eventId);
+    if (!target) return;
+    target.start = before.start;
+    target.end = before.end;
+    target.updatedAt = new Date().toISOString();
+    restored = true;
+  });
+  if (saved && restored) {
+    showToast(mode === 'move' ? 'Perpindahan diurungkan.' : 'Perubahan durasi diurungkan.');
+  } else {
+    showToast('Tidak bisa mengurungkan perubahan.');
+  }
 }
 
 /* --------------------------------------------------------------- preview --- */
@@ -86,6 +139,7 @@ function applyPreview(block, startMinutes, endMinutes) {
 function startGesture(pointerEvent, block, mode) {
   if (pointerEvent.button !== 0) return;
   if (pointerEvent.target.closest('[data-edit-event]')) return;
+  hideDurationPill();
 
   const eventId = block.dataset.eventId;
   const original = findEvent(eventId);
@@ -119,6 +173,8 @@ function startGesture(pointerEvent, block, mode) {
   let gestureStarted = false;
   let anchorY = startY;
   let longPressTimer = null;
+  let lastLimitKey = '';
+  let limitTimer = 0;
 
   const step = snapInterval();
 
@@ -196,6 +252,33 @@ function startGesture(pointerEvent, block, mode) {
     block.querySelectorAll('.event-duration').forEach((label) => {
       label.textContent = formatDurationLabel(duration);
     });
+    clearTimeout(limitTimer);
+    limitTimer = 0;
+    lastLimitKey = '';
+    block.classList.remove('is-limit-hit');
+  };
+
+  /* Subtle boundary cue: one small haptic tick and a brief ring the first time
+     a drag clamps at a limit; staying at the limit does not repeat it. */
+  const flashLimit = (key) => {
+    if (!key || key === lastLimitKey) {
+      lastLimitKey = key;
+      return;
+    }
+    lastLimitKey = key;
+    try {
+      navigator.vibrate?.(LIMIT_VIBRATE_MS);
+    } catch {
+      /* haptics are best-effort */
+    }
+    block.classList.remove('is-limit-hit');
+    void block.offsetWidth;
+    block.classList.add('is-limit-hit');
+    clearTimeout(limitTimer);
+    limitTimer = window.setTimeout(() => {
+      limitTimer = 0;
+      block.classList.remove('is-limit-hit');
+    }, LIMIT_FLASH_MS);
   };
 
   const armDrag = () => {
@@ -220,6 +303,9 @@ function startGesture(pointerEvent, block, mode) {
         /* haptics are best-effort */
       }
     }
+    // Holding the block body (outside the tiny strip) is the moment to explain
+    // that the strip resizes. Shown only on the first few long presses.
+    if (touchLike && mode === 'move') maybeContextHint('strip');
   };
 
   const cleanup = () => {
@@ -240,10 +326,11 @@ function startGesture(pointerEvent, block, mode) {
 
   /* The finger travels before the hold completes: this is a scroll, not a drag.
      Hand it back to the browser and make sure the release is not read as a tap. */
-  const abandon = () => {
+  const abandon = (fromSwipe = false) => {
     cleanup();
     resetPreview();
     suppressClickUntil = Date.now() + SWIPE_CLICK_SUPPRESS_MS;
+    if (fromSwipe && touchLike) maybeContextHint('move');
   };
 
   const onMove = (moveEvent) => {
@@ -252,7 +339,7 @@ function startGesture(pointerEvent, block, mode) {
     const deltaY = moveEvent.clientY - startY;
 
     if (!gestureStarted) {
-      if (Math.hypot(deltaX, deltaY) > LONG_PRESS_TOLERANCE_PX) abandon();
+      if (Math.hypot(deltaX, deltaY) > LONG_PRESS_TOLERANCE_PX) abandon(true);
       return;
     }
 
@@ -288,30 +375,31 @@ function startGesture(pointerEvent, block, mode) {
   };
 
   const updatePreview = (deltaMinutes) => {
+    let raw;
+    let limitKey = '';
     if (mode === 'move') {
-      const start = clamp(
-        snapMinutes(originalStart + deltaMinutes, step),
-        0,
-        MAX_END - duration,
-      );
+      raw = snapMinutes(originalStart + deltaMinutes, step);
+      if (raw <= 0) limitKey = 'move-start';
+      else if (raw >= MAX_END - duration) limitKey = 'move-end';
+      const start = clamp(raw, 0, MAX_END - duration);
       previewStart = start;
       previewEnd = start + duration;
     } else if (mode === 'start') {
-      previewStart = clamp(
-        snapMinutes(originalStart + deltaMinutes, step),
-        0,
-        originalEnd - MIN_DURATION,
-      );
+      raw = snapMinutes(originalStart + deltaMinutes, step);
+      if (raw <= 0) limitKey = 'start-day';
+      else if (raw >= originalEnd - MIN_DURATION) limitKey = 'start-min';
+      previewStart = clamp(raw, 0, originalEnd - MIN_DURATION);
       previewEnd = originalEnd;
     } else {
+      raw = snapMinutes(originalEnd + deltaMinutes, step);
+      if (raw >= MAX_END) limitKey = 'end-day';
+      else if (raw <= originalStart + MIN_DURATION) limitKey = 'end-min';
       previewStart = originalStart;
-      previewEnd = clamp(
-        snapMinutes(originalEnd + deltaMinutes, step),
-        originalStart + MIN_DURATION,
-        MAX_END,
-      );
+      previewEnd = clamp(raw, originalStart + MIN_DURATION, MAX_END);
     }
 
+    if (limitKey) flashLimit(limitKey);
+    else lastLimitKey = '';
     applyPreview(block, previewStart, previewEnd);
   };
 
@@ -341,6 +429,7 @@ function startGesture(pointerEvent, block, mode) {
       return;
     }
 
+    const before = cloneEvent(original);
     const saved = update((draft) => {
       const target = draft.events.find((entry) => entry.id === eventId);
       if (!target) return;
@@ -351,7 +440,10 @@ function startGesture(pointerEvent, block, mode) {
     if (!saved) {
       resetPreview();
       showToast('Data gagal disimpan. Penyimpanan browser mungkin penuh.');
+      return;
     }
+    const message = mode === 'move' ? 'Kegiatan dipindah.' : 'Durasi kegiatan diubah.';
+    showUndoToast(message, () => restoreEventAfterUndo(eventId, before, mode));
   };
 
   const onCancel = (cancelEvent) => {
@@ -390,9 +482,10 @@ function createAtPointer(clientY, canvas) {
   const dateKey = getData().settings.selectedDate;
   const now = new Date().toISOString();
 
+  const newId = uid('evt');
   const saved = update((draft) => {
     draft.events.push({
-      id: uid('evt'),
+      id: newId,
       title: 'Kegiatan baru',
       start: `${dateKey}T${minutesToTime(start)}`,
       end: `${dateKey}T${minutesToTime(end)}`,
@@ -404,7 +497,17 @@ function createAtPointer(clientY, canvas) {
   });
 
   if (saved) {
-    showToast('Kegiatan 30 menit dibuat. Ketuk blok untuk mengubah nama dan peserta.');
+    showDurationPill(newId);
+    showUndoToast('Kegiatan 30 menit dibuat.', () => {
+      let removed = false;
+      const undone = update((draft) => {
+        const count = draft.events.length;
+        draft.events = draft.events.filter((entry) => entry.id !== newId);
+        removed = draft.events.length < count;
+      });
+      if (undone && removed) showToast('Pembuatan kegiatan diurungkan.');
+      else showToast('Tidak bisa mengurungkan perubahan.');
+    });
   } else {
     showToast('Data gagal disimpan. Penyimpanan browser mungkin penuh.');
   }
@@ -430,13 +533,17 @@ function handleClick(event) {
 
   const editButton = event.target.closest('[data-edit-event]');
   if (editButton) {
+    hideDurationPill();
     openEventEditor(editButton.dataset.editEvent);
     return;
   }
 
   if (event.target.closest('.event-block')) {
     const block = event.target.closest('.event-block');
-    if (block?.dataset.eventId) openEventEditor(block.dataset.eventId);
+    if (block?.dataset.eventId) {
+      hideDurationPill();
+      openEventEditor(block.dataset.eventId);
+    }
     return;
   }
 
@@ -470,4 +577,9 @@ export function initCalendarInteractions(stageElement) {
   };
   window.addEventListener('tbk:pinch-start', cancelGesture);
   window.addEventListener('tbk:cancel-block-gesture', cancelGesture);
+  // Any press outside the quick-duration pill dismisses it. Capture phase so
+  // the pill is gone before the press turns into a scroll, tap or drag.
+  document.addEventListener('pointerdown', (event) => {
+    if (!event.target.closest?.('#durationPill')) hideDurationPill();
+  }, { capture: true });
 }

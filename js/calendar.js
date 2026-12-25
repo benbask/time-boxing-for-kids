@@ -122,8 +122,8 @@ function renderBlock(block) {
 
   return `
     <article class="${classes}" data-event-id="${escapeHtml(block.id)}" data-lanes="${block.laneCount}" style="${style}" aria-label="${escapeHtml(label)}"${hasConflict ? ` title="${escapeHtml(conflictLabel)}"` : ''}>
-      <span class="event-resize event-resize-start" data-resize="start" aria-hidden="true"></span>
-      <span class="event-resize event-resize-end" data-resize="end" aria-hidden="true"></span>
+      <button type="button" class="event-resize event-resize-start" data-resize="start" tabindex="-1" aria-label="Majukan mulai"></button>
+      <button type="button" class="event-resize event-resize-end" data-resize="end" tabindex="-1" aria-label="Perpanjang selesai"></button>
       <button type="button" class="event-edit" data-edit-event="${escapeHtml(block.id)}"
         aria-label="Ubah kegiatan ${escapeHtml(block.title)}" title="Ubah kegiatan">✏️</button>
       ${note}
@@ -296,6 +296,16 @@ function dayViewMarkup(data, layout) {
           <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button>
           <span>${layout.visibleCount} kegiatan</span>
         </div>
+      </div>
+      <button type="button" class="now-jump" data-action="jump-now" hidden aria-label="Ke sekarang">
+        <span class="now-jump-dot" aria-hidden="true"></span>Ke sekarang
+      </button>
+      <div id="durationPill" class="duration-pill" role="group" aria-label="Ubah durasi cepat" hidden>
+        <span class="duration-pill-label" aria-hidden="true">Durasi</span>
+        <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="15" aria-label="Durasi 15 menit">15 mnt</button>
+        <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="30" aria-label="Durasi 30 menit">30 mnt</button>
+        <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="60" aria-label="Durasi 60 menit">60 mnt</button>
+        <button type="button" class="duration-pill-close" data-action="dismiss-duration-pill" aria-label="Tutup pilihan durasi">✕</button>
       </div>
     </div>`;
 }
@@ -480,20 +490,84 @@ function setScrollTop(container, top) {
   }
 }
 
+function nowScrollTop(hourHeight) {
+  // Keep the current time ~1.75 hours below the top so the ongoing block is
+  // fully visible with a little context above it.
+  return Math.max(0, (nowMinutes() / 60 - 1.75) * hourHeight);
+}
+
+function nowScrollTarget(container, hourHeight) {
+  const max = Math.max(0, container.scrollHeight - container.clientHeight);
+  return Math.min(max, nowScrollTop(hourHeight));
+}
+
+function hourHeightOf(container) {
+  const row = container.querySelector('.hour-row');
+  return row ? row.getBoundingClientRect().height : 60;
+}
+
+/** Show the floating "Ke sekarang" button only when the view is far from now. */
+export function updateNowJump() {
+  const button = document.querySelector('#calendarStage .now-jump');
+  if (!button) return;
+  let show = false;
+  const scroller = document.getElementById('timelineScroll');
+  if (scroller) {
+    const pill = document.getElementById('durationPill');
+    const line = scroller.querySelector('.event-layer .now-line');
+    if (line && !(pill && !pill.hidden)) {
+      const rect = scroller.getBoundingClientRect();
+      const lineRect = line.getBoundingClientRect();
+      const target = nowScrollTarget(scroller, hourHeightOf(scroller));
+      const farFromAnchor = Math.abs(scroller.scrollTop - target) > 24;
+      const comfortablyVisible = lineRect.top >= rect.top + 40
+        && lineRect.top <= rect.bottom - 40;
+      show = farFromAnchor && !comfortablyVisible;
+    }
+  }
+  if (button.hidden === !show) return;
+  button.hidden = !show;
+}
+
+/** Scroll the day timeline back to the current-time line (no re-render). */
+export function scrollToNow({ focusRegion = false } = {}) {
+  const scroller = document.getElementById('timelineScroll');
+  if (!scroller) return false;
+  const target = nowScrollTarget(scroller, hourHeightOf(scroller));
+  setScrollTop(scroller, target);
+  previousScrollTop = target;
+  updateNowJump();
+  if (focusRegion) scroller.focus({ preventScroll: true });
+  return true;
+}
+
+export function showDurationPill(eventId) {
+  const pill = document.getElementById('durationPill');
+  if (!pill || !eventId) return;
+  pill.dataset.eventId = eventId;
+  pill.hidden = false;
+  updateNowJump();
+}
+
+export function hideDurationPill() {
+  const pill = document.getElementById('durationPill');
+  if (!pill) return;
+  pill.hidden = true;
+  pill.dataset.eventId = '';
+  updateNowJump();
+}
+
 function restoreScroll(stage, dateKey, forcedTop = null) {
   const container = stage.querySelector('#timelineScroll');
   if (!container) return;
-  const row = container.querySelector('.hour-row');
-  const hourHeight = row ? row.getBoundingClientRect().height : 60;
+  const hourHeight = hourHeightOf(container);
 
   if (forcedTop !== null) {
     setScrollTop(container, forcedTop);
   } else if (previousDateKey === dateKey && previousScrollTop !== null) {
     setScrollTop(container, previousScrollTop);
   } else if (dateKey === todayKey()) {
-    // Keep the current time ~1.75 hours below the top so the ongoing block is
-    // fully visible with a little context above it.
-    setScrollTop(container, Math.max(0, (nowMinutes() / 60 - 1.75) * hourHeight));
+    setScrollTop(container, nowScrollTarget(container, hourHeight));
   } else {
     setScrollTop(container, 5.5 * hourHeight);
   }
@@ -502,8 +576,14 @@ function restoreScroll(stage, dateKey, forcedTop = null) {
     container.dataset.scrollBound = 'true';
     container.addEventListener('scroll', () => {
       previousScrollTop = container.scrollTop;
+      updateNowJump();
     }, { passive: true });
   }
+  updateNowJump();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => updateNowJump());
 }
 
 /** Markup for the neighbouring day/week, used as a peek during a swipe. */
@@ -593,4 +673,5 @@ export function refreshNowIndicator(data) {
   } else {
     stage.querySelectorAll('.week-now').forEach((marker) => marker.remove());
   }
+  updateNowJump();
 }
