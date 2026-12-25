@@ -298,7 +298,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.11.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.8.12.
 
 ## Panel atas yang ringkas
 
@@ -747,6 +747,34 @@ Rangkaian penyempurnaan UX sentuh yang disetujui:
 **Belum diuji:** getaran (`navigator.vibrate(12)`) dan rasa tekan lama pada
 perangkat Android fisik; di Chrome headless getaran diverifikasi lewat stub
 `navigator.vibrate`.
+
+### Pil durasi cepat tetap terbuka (0.8.12)
+
+Perbaikan bug: setelah membuat blok, pil pilihan durasi (15/30/60 mnt) bisa
+hilang dalam ±1 detik sebelum sempat disentuh. Penyebabnya ada dua jalur:
+
+- **Sinkron ulang**: dokumen hasil gabungan sinkron diurutkan menurut waktu,
+  sedangkan data lokal menyimpan blok baru di akhir array. Perbandingan
+  `sameLocalData` menganggap urutan yang berbeda sebagai perubahan data,
+  sehingga setiap gema sinkron memicu render ulang kalender dan mengganti DOM
+  pill. Kini perbandingan dilakukan per `id` (urutan tidak dianggap perubahan),
+  dan status pill disimpan di modul kalender sehingga tetap terbuka melewati
+  render ulang kalender (mis. perubahan remote).
+- **Muat ulang PWA**: pembaruan service worker memuat ulang halaman otomatis.
+  Event id pill disimpan sementara di `sessionStorage`
+  (`timeboxing-kids:duration-pill`, berlaku 5 menit) dan dipulihkan setelah
+  render Hari bila bloknya masih ada di tanggal terpilih; menekan di luar pill,
+  memilih durasi, tombol tutup, atau berpindah tampilan tetap menutupnya dan
+  membersihkan simpanan. Pil tidak memiliki hitung mundur.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 178 | Lokal (Chrome headless, CDP sentuh + mouse, 500 px): `t44` 7 asersi khusus — blok baru 10:05 ditambahkan di akhir array lokal sementara dokumen gabungan terurut [10:05, 12:00, 18:00]; `sameLocalData` kini `true` untuk beda urutan saja; `replaceData` paksa (setara perubahan remote) mempertahankan pill dan toast "Kegiatan 30 menit dibuat."; muat ulang halaman memulihkan pill dengan event id sama; ketukan di luar pill menutupnya dan menghapus `sessionStorage`; muat ulang setelah ditutup tidak memunculkan pill lagi. `t45` 161 asersi (regresi UX 0.8.12 + 3 asersi baru): halaman versi 0.8.12, cache SW `tbk-shell-v0.8.12-1` 40 entri, pill 15/30/60 mnt dan tombol tutup 44 px, pilihan 60 mnt + Urungkan, petunjuk gestur 2×, pindah/resize + Urungkan, cue batas, dialog "Buang perubahan?", Hapus + Urungkan, judul → beranda, "Ke sekarang", status simpan/sinkron/offline, label detik, reduced-motion, fokus keyboard, layout 500/360 px tanpa overflow; regresi `t39` auto-scroll lulus; tanpa exception | Lulus |
+| 179 | Live produksi (`?v=f121fcc`, HTTPS, `t46`, 168 asersi): hanya cache SW `tbk-shell-v0.8.12-1` (40 entri same-origin tanpa URL Supabase), import map 27 modul dan 24 sumber JS ber-`?v=f121fcc`, halaman versi 0.8.12 (`app-version` 0.8.12); semua skenario UX 0.8.11 + 3 asersi baru lulus di produksi: gema sinkron beda urutan dianggap sama, `replaceData` penuh mempertahankan pill durasi dan toast undo, lalu pilihan 60 mnt + Urungkan, pindah/resize, batas, editor, beranda, "Ke sekarang", status, layout 500/360 px; URL tetap `?v=f121fcc`, tanpa exception | Lulus |
+
+**Belum diuji:** perangkat Android fisik; bug dilaporkan dari penggunaan nyata
+di perangkat, tetapi verifikasi perbaikan dilakukan di Chrome headless dengan
+sentuhan CDP dan simulasi render ulang sinkron/muat ulang PWA.
 
 ## Deployment GitHub Pages
 

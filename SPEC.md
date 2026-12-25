@@ -1109,7 +1109,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.8.11-1`, cache name `tbk-shell-v0.8.11-1`. On `install` all 40 entries of
+  `v0.8.12-1`, cache name `tbk-shell-v0.8.12-1`. On `install` all 40 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
@@ -1209,3 +1209,11 @@ after reload fills it in).
 - **Editor discard guard**: `openEventEditor()` records a baseline (`title`, `note`, sorted `profileIds`); `requestCloseEditor()` asks "Buang perubahan?" (`confirmAction`, accept "Buang perubahan", cancel "Lanjut mengedit") when the form is dirty via Cancel, Escape or backdrop; unedited dialogs close immediately; save and delete bypass the prompt. Deleting asks for explicit confirmation and offers Undo (the snapshot is re-inserted).
 - **Accessibility**: 3 px `:focus-visible` rings on buttons (title, edit, undo action, resize strips, Ke sekarang); resize strips are real `<button type="button" tabindex="-1">` with `aria-label` "Majukan mulai"/"Perpanjang selesai"; `prefers-reduced-motion: reduce` disables toast, limit-flash and status-dot animations; `resetZoom({ silent })` skips the zoom toast when going home.
 - **SW cache**: `CACHE_VERSION = 'v0.8.11-1'`, cache `tbk-shell-v0.8.11-1`, still 40 entries and no new modules.
+
+## 22.20 Quick-duration pill persistence (0.8.12)
+
+- **Order-insensitive sync echo**: `sameLocalData(a, b)` in `js/supabase-sync.js` sorts `profiles`, `events`, and `specialDays` by `id` before canonical comparison, because local writes append records while `mergeDocs()` sorts remote-shaped docs by time. A sync echo that only differs in array order no longer calls `replaceData()` (which previously rerendered the calendar about 600 ms after creating a block and dropped the open quick-duration pill).
+- **Pill state survives rerenders**: `js/calendar.js` keeps `durationPillEventId` with helpers `rememberDurationPill()`, `recallDurationPill()`, and `restoreDurationPill(stage, data, dateKey)`. `showDurationPill()` records the id; `hideDurationPill()` clears it; after `renderCalendar()` builds the Day view and restores scroll it reopens `#durationPill` when that event still exists on `selectedDate`, then calls `updateNowJump()` so "Ke sekarang" stays hidden while the pill is visible. Week/month renders and a missing or other-date event clear the state.
+- **PWA reload recovery**: the active id is mirrored to `sessionStorage` key `timeboxing-kids:duration-pill` as `{ eventId, at }` with a 5-minute TTL (best-effort, wrapped in try/catch). After a service-worker update auto-reload or refresh within the TTL, the pill is reopened if its block is still on the selected day; choosing a duration, tapping outside the pill, pressing its close button, or leaving Day clears the stored entry so it does not reappear. The pill has no countdown timer.
+- **SW cache**: `CACHE_VERSION = 'v0.8.12-1'`, cache `tbk-shell-v0.8.12-1`, still 40 entries and no new modules; `index.html` `app-version` 0.8.12.
+- **Regression**: verified locally by `t44` (7 asserts: order-insensitive compare, forced rerender, reload restore, outside dismiss, no resurrection) and `t45` (161 asserts), and live at `?v=f121fcc` by `t46` (168 asserts); see README report rows #178–#179.
