@@ -324,11 +324,19 @@ function mergeEntityKind(kind, localList, remoteList, tombstones) {
   return active.sort(comparatorFor(kind));
 }
 
-function sameLocalData(a, b) {
+function byId(list) {
+  return [...(list || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+}
+
+export function sameLocalData(a, b) {
+  // Array order is a presentation detail: local pushes append new records while
+  // merged remote docs are sorted. Compare by id so a sync echo of our own edit
+  // does not trigger a pointless full rerender (which would reset transient UI
+  // such as the quick-duration pill).
   const comparable = (data) => ({
-    profiles: data.profiles,
-    events: data.events,
-    specialDays: data.specialDays,
+    profiles: byId(data.profiles),
+    events: byId(data.events),
+    specialDays: byId(data.specialDays),
     settings: pickSharedSettings(data.settings),
   });
   return canonicalJson(comparable(a)) === canonicalJson(comparable(b));

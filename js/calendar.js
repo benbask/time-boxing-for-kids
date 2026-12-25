@@ -39,6 +39,50 @@ let previousDateKey = null;
 let previousScrollTop = null;
 let nextScrollTop = null;
 
+/**
+ * The quick-duration pill belongs to the freshly created block, not to the
+ * timeline DOM. Remember it here so a realtime/sync rerender (or a PWA update
+ * reload) does not dismiss the choices before the user can tap one.
+ */
+const DURATION_PILL_STORAGE_KEY = 'timeboxing-kids:duration-pill';
+const DURATION_PILL_TTL_MS = 5 * 60 * 1000;
+let durationPillEventId = '';
+
+function rememberDurationPill(eventId) {
+  durationPillEventId = eventId ? String(eventId) : '';
+  try {
+    if (durationPillEventId) {
+      window.sessionStorage.setItem(DURATION_PILL_STORAGE_KEY, JSON.stringify({
+        eventId: durationPillEventId,
+        at: Date.now(),
+      }));
+    } else {
+      window.sessionStorage.removeItem(DURATION_PILL_STORAGE_KEY);
+    }
+  } catch (error) {
+    /* sessionStorage is best-effort; the in-memory value still survives rerenders */
+  }
+}
+
+function recallDurationPill() {
+  if (durationPillEventId) return durationPillEventId;
+  try {
+    const raw = window.sessionStorage.getItem(DURATION_PILL_STORAGE_KEY);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    const at = Number(parsed?.at) || 0;
+    const fresh = Date.now() - at >= 0 && Date.now() - at <= DURATION_PILL_TTL_MS;
+    if (!parsed?.eventId || !fresh) {
+      window.sessionStorage.removeItem(DURATION_PILL_STORAGE_KEY);
+      return '';
+    }
+    durationPillEventId = String(parsed.eventId);
+    return durationPillEventId;
+  } catch (error) {
+    return '';
+  }
+}
+
 /** The next calendar render opens at this scroll position (used by swipe). */
 export function preserveScrollForNextRender(top) {
   const value = Number(top);
@@ -544,17 +588,34 @@ export function scrollToNow({ focusRegion = false } = {}) {
 export function showDurationPill(eventId) {
   const pill = document.getElementById('durationPill');
   if (!pill || !eventId) return;
+  rememberDurationPill(eventId);
   pill.dataset.eventId = eventId;
   pill.hidden = false;
   updateNowJump();
 }
 
 export function hideDurationPill() {
+  rememberDurationPill('');
   const pill = document.getElementById('durationPill');
   if (!pill) return;
   pill.hidden = true;
   pill.dataset.eventId = '';
   updateNowJump();
+}
+
+/** Re-open the pill after a rerender only while its block is still on screen. */
+function restoreDurationPill(stage, data, dateKey) {
+  const pill = stage.querySelector('#durationPill');
+  if (!pill) return;
+  const eventId = recallDurationPill();
+  if (!eventId) return;
+  const event = (data.events || []).find((entry) => entry.id === eventId);
+  if (!event || String(event.start).slice(0, 10) !== dateKey) {
+    rememberDurationPill('');
+    return;
+  }
+  pill.dataset.eventId = eventId;
+  pill.hidden = false;
 }
 
 function restoreScroll(stage, dateKey, forcedTop = null) {
@@ -617,6 +678,7 @@ export function renderCalendar(stage, data) {
   const dateKey = data.settings.selectedDate;
 
   if (view === 'week') {
+    rememberDurationPill('');
     const previousWeekScroll = stage.querySelector('.week-scroll');
     const weekScrollTop = forcedScrollTop !== null
       ? forcedScrollTop
@@ -630,6 +692,7 @@ export function renderCalendar(stage, data) {
   }
 
   if (view === 'month') {
+    rememberDurationPill('');
     stage.innerHTML = monthViewMarkup(data);
     previousDateKey = null;
     previousScrollTop = null;
@@ -639,6 +702,9 @@ export function renderCalendar(stage, data) {
   const layout = buildDayLayout(data, dateKey);
   stage.innerHTML = dayViewMarkup(data, layout);
   restoreScroll(stage, dateKey, forcedScrollTop);
+  restoreDurationPill(stage, data, dateKey);
+  // The pill and the "Ke sekarang" button share the same floating spot.
+  updateNowJump();
   previousDateKey = dateKey;
 }
 
