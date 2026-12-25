@@ -176,7 +176,7 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
 - **Navigasi per bulan** lewat ‹/› dan tombol "Hari ini"; ketuk tanggal untuk
   membuka tampilan hari.
 
-## Hari penting manual (0.9.0)
+## Hari penting manual (0.9.0, pita melayang 0.9.1)
 
 - **Hari penting** ditandai manual dari Pengaturan → kartu **Hari penting**
   (terletak setelah Jadwal shalat): ketuk **+ Tambah**, isi nama, pilih
@@ -194,14 +194,20 @@ Anak 1–3) dan 7 kegiatan hari ini, termasuk satu kegiatan bersama.
   20 Des – 5 Jan 2027 · 17 hari" atau "Libur sekolah · 25 Des 2026"), dan
   catatan. Ketuk baris untuk mengubah; tombol hapus meminta konfirmasi lalu
   menawarkan **Urungkan** (toast 6 detik).
-- **Tampilan Hari**: chip/banner tipis di atas kartu timeline untuk setiap hari
-  penting yang aktif pada tanggal terpilih; ketuk chip untuk mengubahnya.
-  Chip dapat digeser ke samping bila lebih dari satu dan tidak menutupi
-  timeline maupun footer.
-- **Tampilan Minggu dan Bulan**: ikon kategori muncul di setiap hari yang
-  tercakup rentang, dan label aksesibilitas tanggal menyebut nama hari
-  pentingnya. Di Minggu ikon berada di kiri atas kepala kolom, di Bulan di kanan
-  atas sel tanggal (sebelah penanda bentrok).
+- **Tampilan Hari (pita melayang, 0.9.1)**: pita plastik kecil transparan-blur
+  (tinggi terlihat 28 px di dalam area sentuh 44 px) melayang di tepi atas
+  kartu timeline untuk setiap hari penting yang aktif pada tanggal terpilih.
+  Pita berada di dalam kotak timeline dan tidak mengambil tinggi layout, jadi
+  timeline tidak terdorong turun. Ketuk pita untuk mengubah; pita dapat digeser
+  ke samping bila lebih dari satu dan tetap menyisakan footer terlihat.
+- **Tampilan Minggu dan Bulan**: di Minggu, setiap rentang digambar sebagai
+  satu pita plastik melayang dari hari pertama sampai hari terakhir yang
+  terlihat pada minggu itu (terpotong rapi di batas minggu), menempel tepat di
+  bawah kepala hari yang sticky dan tetap di tempat saat grid digulir. Ketuk
+  pita untuk mengubah; label aksesibilitas kepala hari tetap menyebut nama hari
+  penting. Di Bulan, ikon kategori muncul di kanan atas sel tanggal yang
+  tercakup rentang (sebelah penanda bentrok), dan label aksesibilitas tanggal
+  menyebut nama hari penting beserta kategorinya.
 - **Kompatibel dengan data lama**: entri `{ id, date, title, type }` dari versi
   sebelumnya tetap dibaca dan ditampilkan; saat dinormalisasi, `type: holiday`
   menjadi kategori Libur nasional, `birthday` menjadi Ulang tahun, dan `special`
@@ -334,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.0.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.1.
 
 ## Panel atas yang ringkas
 
@@ -370,7 +376,7 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | --- | --- | --- |
 | 2 | Buat/geser/resize/edit/hapus kegiatan, snapping 5 menit, durasi minimum 10 menit, touch gesture | **Selesai** |
 | 3 | Lane otomatis untuk kegiatan bertumpuk, peringatan konflik | **Selesai** |
-| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan, pinch zoom & hari penting (0.9.0) selesai; preset rentang waktu menyusul |
+| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan, pinch zoom & hari penting (0.9.1) selesai; preset rentang waktu menyusul |
 | 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
 | 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
 | 7 | PWA (manifest, service worker offline, kartu pasang aplikasi); uji perangkat Android fisik, performance | PWA **selesai**; uji Android fisik belum |
@@ -829,6 +835,27 @@ dan dimigrasikan saat normalisasi. Detail ada di SPEC §22.21.
 (termasuk pemilih tanggal dan keyboard) serta sinkron dua perangkat nyata untuk
 entri rentang; verifikasi dilakukan di Chrome headless dengan CDP dan
 normalisasi/merge `supabase-sync.js` diuji langsung di halaman.
+
+### Pita plastik melayang untuk hari penting (0.9.1)
+
+Tampilan hari penting diubah mengikuti masukan: tidak lagi menjadi banner di
+luar kartu timeline. Di Hari, pita kecil transparan-blur (28 px terlihat di
+dalam area sentuh 44 px, `backdrop-filter: blur(9px)`, gradasi kaca dan kilau
+diagonal) melayang absolut di tepi atas kartu timeline (`z-index: 35`) tanpa
+mengambil tinggi layout. Di Minggu, satu pita per rentang membentang dari
+kolom hari pertama sampai terakhir yang terlihat, menempel di bawah kepala hari
+yang sticky dan tetap di tempat saat grid digulir; ikon per hari di kepala
+kolom diganti pita. Di Bulan, ikon kategori per hari tetap dipakai. Versi
+0.9.1, cache `tbk-shell-v0.9.1-1` (41 entri), modul tetap 28. Detail ada di
+SPEC §22.21.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 182 | Lokal (Chrome headless, CDP mouse + sentuhan, 500 px lalu 360 px): `t47` 83 asersi fitur — halaman versi 0.9.1; pita Hari berposisi absolut `z-index` 35, puncak kartu timeline sama dengan puncak area (tidak terdorong), pita terlihat 28 px berada di dalam 50 px teratas kartu, memakai gradasi + `backdrop-filter: blur(9px)` + kilau `::after`, target sentuh 44 px; Minggu menggambar satu pita 🎒 untuk rentang (bukan ikon per hari) selebar kolom hari pertama sampai terakhir yang terlihat, pita 24 px dalam target 44 px, layer pita berada di luar scroller, menempel tepat di bawah kepala sticky (44 px) dan setelah gutter, tetap di posisi yang sama saat grid digulir 210 px, ketuk pita membuka editor berisi rentang; Bulan tetap menandai 6 hari rentang dengan 🎒 dan ulang tahun 🎂, label aksesibilitas memuat nama + kategori; normalisasi data lama, merge/sinkron, ekspor, hapus + Urungkan lulus; pada 360 px pita Hari (28 px) berada di dalam viewport tanpa overflow dan footer terlihat, kartu/dialog Pengaturan tetap muat; `t49` 161 asersi regresi UX 0.9.1 lulus (versi 0.9.1, cache SW `tbk-shell-v0.9.1-1` 41 entri, seluruh skenario UX), `t44` 7 asersi dan `t39` 39 asersi tetap lulus; tanpa exception | Lulus |
+| 183 | Live produksi (`?v=ac13e8a`, HTTPS, `t50`, 180 asersi): hanya cache SW `tbk-shell-v0.9.1-1` (41 entri same-origin tanpa URL Supabase), import map 28 modul dan 25 sumber JS ber-`?v=ac13e8a`, halaman versi 0.9.1 (`app-version` 0.9.1); seluruh skenario UX lulus di produksi; verifikasi live fitur hari penting: pita Hari 44 px (ikon 🎒, judul + rentang) berposisi absolut `z-index` 35, puncak kartu timeline = puncak area = 181 px, pita 28 px di 195–223 px dengan `blur(9px) saturate(1.5)`, tanpa overflow dan footer terlihat; ketuk pita membuka editor terisi (mulai, selesai, kategori `school`, tombol Hapus 44 px); Minggu menggambar satu pita 🎒 44 px (pita 24 px) dari kolom 25–27 Des, layer pita di luar scroller dengan puncak tepat di bawah kepala sticky, kiri setelah gutter, kanan sejajar tepi grid, tetap menempel saat digulir 180 px, label aksesibilitas 3 kepala hari memuat nama hari penting; Bulan menandai 3/3 hari dengan 🎒 + label kategori; kartu Pengaturan menampilkan baris + catatan dengan tombol ≥44 px; pita hilang setelah entri dihapus; URL tetap `?v=ac13e8a`, tanpa exception | Lulus |
+
+**Belum diuji (0.9.1):** geser pita dan gulir grid Minggu pada perangkat Android
+fisik; verifikasi dilakukan di Chrome headless dengan CDP.
 
 ## Deployment GitHub Pages
 
