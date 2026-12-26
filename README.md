@@ -340,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.1.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.2.
 
 ## Panel atas yang ringkas
 
@@ -376,7 +376,7 @@ sehingga kanvas bertambah dari 387 px menjadi ±539 px (±+39%).
 | --- | --- | --- |
 | 2 | Buat/geser/resize/edit/hapus kegiatan, snapping 5 menit, durasi minimum 10 menit, touch gesture | **Selesai** |
 | 3 | Lane otomatis untuk kegiatan bertumpuk, peringatan konflik | **Selesai** |
-| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan, pinch zoom & hari penting (0.9.1) selesai; preset rentang waktu menyusul |
+| 4 | Tampilan minggu & bulan, special day, zoom dan rentang waktu | Minggu, bulan, pinch zoom & hari penting (0.9.2) selesai; preset rentang waktu menyusul |
 | 5 | Waktu salat lokal dengan parameter Kemenag/SIHAT | **Selesai** (514 kab/kota, GPS, penanda di Hari & Minggu) |
 | 6 | Ekspor/impor JSON, validasi, cadangan, pengaturan; sinkron Kode Sinkron + QR + link | **Selesai** |
 | 7 | PWA (manifest, service worker offline, kartu pasang aplikasi); uji perangkat Android fisik, performance | PWA **selesai**; uji Android fisik belum |
@@ -767,6 +767,14 @@ Rangkaian penyempurnaan UX sentuh yang disetujui:
   "Menyinkronkan…", "Offline — perubahan akan disinkronkan", atau
   "Gagal sinkron — coba lagi" sesuai status online dan event
   `tbk:sync-status` dari `supabase-sync.js`.
+- **Status sinkron tidak berkedip (0.9.2)**: sinkron latar (poll 30 dtk, fokus,
+  kembali online, siaran realtime, dorongan setelah menyunting) berjalan
+  senyap sehingga footer tetap "Tersimpan di perangkat" dan kartu Sinkron tetap
+  "Tersinkron real-time · …". Teks "Menyinkronkan…" hanya tampil saat mengetuk
+  **Sinkronkan sekarang** (tombol, footer, dan baris status sekaligus, lalu
+  kembali setelah selesai). Berpindah tampilan Hari/Minggu/Bulan atau tanggal
+  tidak lagi memicu sinkron; `tbk:sync-status` hanya dikirim bila teks/status
+  benar-benar berubah.
 - **Petunjuk gestur kontekstual**: geser cepat di blok sebelum tahan → "Tahan
   dulu untuk memindah"; tahan badan blok → "Tahan strip kecil untuk mengubah
   durasi". Masing-masing maksimal 2× (`timeboxing-kids:gesture-hint-counts`).
@@ -856,6 +864,30 @@ SPEC §22.21.
 
 **Belum diuji (0.9.1):** geser pita dan gulir grid Minggu pada perangkat Android
 fisik; verifikasi dilakukan di Chrome headless dengan CDP.
+
+### Status sinkron tidak berkedip (0.9.2)
+
+Penyebab teks berkedip: setiap sinkron latar (poll 30 detik, fokus, kembali
+online, siaran realtime, dorongan setelah menyunting) menyalakan status
+"Menyinkronkan…" lalu mengembalikannya ke "Tersimpan di perangkat" beberapa
+ratus milidetik kemudian. Berpindah tampilan atau tanggal juga memicu sinkron
+karena semua perubahan store diberitahukan ke modul sinkron. Sejak 0.9.2
+sinkron latar berjalan senyap: footer tetap "Tersimpan di perangkat" dan kartu
+Pengaturan tetap "Tersinkron real-time · …". Teks "Menyinkronkan…" hanya
+tampil saat mengetuk **Sinkronkan sekarang** (footer, kartu, dan tombol
+sekaligus), lalu kembali setelah selesai. Perpindahan Hari/Minggu/Bulan atau
+tanggal tidak lagi memicu sinkron, dan event `tbk:sync-status` hanya dikirim
+bila teks atau status benar-benar berubah. Versi 0.9.2, cache
+`tbk-shell-v0.9.2-1` (41 entri), modul tetap 28. Detail ada di SPEC §22.22.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 184 | Lokal (Chrome headless, CDP, 500 px; backend Supabase produksi): `t53` 32 asersi — halaman versi 0.9.2, hanya cache SW `tbk-shell-v0.9.2-1` (41 entri); setelah kode sinkron dibuat dan realtime tersambung, footer "Tersimpan di perangkat" dan kartu "Tersinkron real-time · baru saja"; **dua poll latar 30 detik** berjalan dalam ±55,5 dtk (2 `tbk_sync_pull`, tanpa push) dengan **0 perubahan teks/state** pada footer/kartu/tombol dan **0 event** `tbk:sync-status`; pindah tampilan Hari → Minggu → Bulan → Hari lalu tanggal berikutnya/sebelumnya tidak memicu RPC sinkron sama sekali (0 fetch, 0 perubahan teks); suntingan lokal (tambah kegiatan lewat store) memicu pull + push dan revisi naik 1 → 2 **tanpa** kilatan "Menyinkronkan…" (0 perubahan teks, 0 event); dorongan perangkat lain (revisi 2 → 3) diterima lewat realtime dan tampil di perangkat ini tanpa kilatan; ketuk **Sinkronkan sekarang** langsung menampilkan "Menyinkronkan…" di tombol (nonaktif), footer, dan baris status lalu kembali ke "Tersimpan di perangkat" dengan tepat dua event (syncing → ok); ketuk manual saat sinkron latar sedang berjalan langsung menampilkan progres, menjalankan pull kedua setelahnya (revisi 4) lalu kembali normal; `t47` 83 asersi, `t49` 161 asersi regresi UX 0.9.2 (versi 0.9.2, cache `tbk-shell-v0.9.2-1`), `t44` 7 asersi, dan `t39` 39 asersi tetap lulus; tanpa exception | Lulus |
+| 185 | Live produksi (`?v=04c9b3a`, HTTPS, `t50`, 180 asersi): hanya cache SW `tbk-shell-v0.9.2-1` (41 entri same-origin tanpa URL Supabase), import map 28 modul dan 25 sumber JS ber-`?v=04c9b3a`, halaman versi 0.9.2 (`app-version` 0.9.2); seluruh skenario UX, hari penting (pita Hari, pita Minggu, Bulan), status simpan/sinkron sintetis, dan pemeriksaan live lain lulus di produksi; URL tetap `?v=04c9b3a`, tanpa exception | Lulus |
+
+**Belum diuji (0.9.2):** perilaku status sinkron di perangkat Android fisik
+dengan koneksi tidak stabil (putus-sambung); verifikasi dilakukan di Chrome
+headless dengan CDP dan backend Supabase produksi.
 
 ## Deployment GitHub Pages
 

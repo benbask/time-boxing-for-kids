@@ -1027,7 +1027,17 @@ after reload fills it in).
   `syncNow` pulls then merges then pushes with optimistic concurrency and up to
   4 retries on `conflict`; offline status is shown and retried on reconnect;
   `not_found` on a saved code disconnects with a message while keeping local
-  data. On startup a connected device also runs an initial sync.
+  data. On startup a connected device also runs an initial sync. Since 0.9.2,
+  store updates that do not change synced data (view switch, date navigation —
+  `sharedSnapshot()` of entities + shared settings equals the last snapshot)
+  do not schedule a push, and background syncs run silently: `syncNow({ manual })`
+  only sets state `syncing`, the pulsing footer dot and the labels
+  "Menyinkronkan…" on the footer/card/button when `manual` is true (the
+  "Sinkronkan sekarang" tap, including a queued manual run via `pendingManual`
+  if a silent sync is already in flight). `renderStatus()` keeps a signature of
+  `connected|online|state|realtime|text` and only dispatches
+  `tbk:sync-status` / writes DOM text when it changes, so identical results
+  from polls or merges cause no rewrite or event.
 - Real-time client (`js/sync-realtime.js`, native WebSocket, no library/CDN):
   connects to `wss://<project>.supabase.co/realtime/v1/websocket?apikey=…&vsn=1.0.0`,
   joins `realtime:tbk-sync-<realtimeTopic>` with `private:false`,
@@ -1119,7 +1129,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.9.1-1`, cache name `tbk-shell-v0.9.1-1`. On `install` all 41 entries of
+  `v0.9.2-1`, cache name `tbk-shell-v0.9.2-1`. On `install` all 41 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
@@ -1239,3 +1249,12 @@ after reload fills it in).
 - **Copy & counts**: the storage stats row and import/export summary label the count "Hari penting".
 - **SW cache & version**: 0.9.0 shipped with cache `tbk-shell-v0.9.0-1`; 0.9.1 uses `CACHE_VERSION = 'v0.9.1-1'`, cache `tbk-shell-v0.9.1-1`, still 41 `APP_SHELL` entries (adds `js/special-days.js`) and 28 import-map entries, with `index.html` `app-version` 0.9.1. The 0.9.1 change touches only `js/calendar.js`, `css/calendar.css`, `index.html` and `sw.js`.
 - **Verified**: 0.9.0 — `t47` (72 asserts), `t49` (161), `t44` (7), `t39` (39), live `t50` (176 asserts at `?v=169d298`); rows #180–#181. 0.9.1 — `t47` (83 asserts, local special-day feature test incl. floating 28 px blurred tape over the timeline top, week ribbon spanning first..last visible column, pinned below sticky headers while scrolling, ribbon opens editor, 360 px fit), `t49` (161 asserts UX regression at 0.9.1), `t44` (7), `t39` (39), and live `t50` (180 asserts at `?v=ac13e8a`); rows #182–#183.
+
+## 22.22 Stable sync status — status sinkron tidak berkedip (0.9.2)
+
+- **Problem**: every background sync (30 s poll, focus/visibility, `online`, realtime revision broadcast, local edit push) set `syncStatus.state = 'syncing'`, flipping the footer "Tersimpan di perangkat" → "Menyinkronkan…" → "Tersimpan di perangkat" and the Settings card "Tersinkron real-time · …" → "Menyinkronkan…" for a few hundred milliseconds; view/date changes also scheduled a sync because every `state.update()` notified the sync module. Status text therefore blinked continuously (confirmed: 2 polls in 55 s produced 4 status transitions; a view switch produced one more).
+- **Silent background sync**: `syncNow({ manual })`; only `manual: true` — the `#syncNow` "Sinkronkan sekarang" button — sets state `syncing` and shows "Menyinkronkan…" on the footer (`#saveStatus`), card status (`#syncStatus`) and the button label. `manualSync` gates the pulsing dot and the button's disabled/label state (`showProgress = (syncing && manualSync) || pendingManual`). Background runs leave the visible state at `ok`/`idle`, only refreshing `lastSyncedAt`/revision silently; errors and offline still surface as before. A manual tap while a silent run is in flight sets `pendingManual` (and `pendingSync`), shows progress immediately, keeps `syncStatus.state = 'syncing'` across the hand-over so the footer does not flash back to "tersimpan", and runs the queued manual sync as soon as the current run settles.
+- **Skip non-data updates**: `sharedSnapshot(data)` is canonical JSON of entities sorted by id (`byId`) plus `pickSharedSettings`; `onLocalStateChange` returns without scheduling when it equals `localSnapshotJson`. `localSnapshotJson` is set at init, after `finishSync`, and in the create/join paths, and cleared by `dropSync`. Switching Day/Week/Month or moving the date therefore sends no RPC; real edits still push after 0.6 s.
+- **No redundant DOM writes/events**: `renderStatus()` builds the status text, computes the signature `connected|online|state|realtime|text`, dispatches `tbk:sync-status` only when it changes, and writes `textContent`/`dataset` only when different; `renderControls()` uses `setNodeText()` (no-op when unchanged). `renderSaveStatus()` in `js/app.js` already guards its own writes.
+- **SW cache & version**: `CACHE_VERSION = 'v0.9.2-1'`, cache `tbk-shell-v0.9.2-1`, still 41 `APP_SHELL` entries and 28 import-map modules; `index.html` `app-version` 0.9.2. Changed files: `js/supabase-sync.js`, `index.html`, `sw.js`.
+- **Verified**: local `t53` (32 asserts: version/cache; two 30 s polls with zero DOM text/state changes, zero `tbk:sync-status` events and zero pushes; Day→Week→Month→Day plus next/prev date with zero sync RPC; local edit pull+push with zero flashes; remote device push revision 3 applied via realtime with zero flashes; manual sync shows progress on button/footer/card immediately and emits exactly `syncing`→`ok`; manual click during an in-flight silent sync queues and completes with a second pull, revision 4), `t47` (83), `t49` (161), `t44` (7), `t39` (39); live `t50` (180 asserts at `?v=04c9b3a`); README report rows #184–#185.
