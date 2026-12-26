@@ -340,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.4.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.5.
 
 ## Panel atas yang ringkas
 
@@ -972,6 +972,21 @@ halus. Markup, durasi, dan perilaku toast tidak berubah.
 **Belum diuji (0.9.4):** efek blur kaca dan animasi masuk toast pada perangkat
 Android fisik (termasuk performa `backdrop-filter`); verifikasi dilakukan di
 Chrome headless dengan CDP.
+
+### Toast lebih bening (0.9.5)
+
+Latar toast dibuat lebih transparan lagi mengikuti permintaan: gradasi putih
+turun dari 82%→66% menjadi **56%→38%** (transparan 44%–62%, rata-rata ~53%),
+blur kaca naik dari 16 px ke **18 px** (`saturate(170%)` tetap), garis tepi
+`--border-strong` naik ke 80% agar bentuknya tetap terbaca, bayangan dan
+kilau atas sedikit dilembutkan, dan fallback tanpa `backdrop-filter` menjadi
+92% opasitas. Bentuk, ukuran teks, tombol Urungkan 44 px, animasi, markup, dan
+perilaku toast tidak berubah. Versi 0.9.5, cache `tbk-shell-v0.9.5-1`
+(41 entri), modul tetap 28. Detail ada di SPEC §22.25.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 190 | Verifikasi rilis live (`?v=b886bc3`, HTTPS): `index.html` memuat `app-version` 0.9.5, `sw.js` memuat `v0.9.5-1`, `css/main.css` memuat gradasi `--surface` 56% → 38% dan `blur(18px) saturate(170%)`; sesuai permintaan, suite lokal tidak dijalankan ulang untuk perubahan CSS ini (perubahan hanya nilai warna/blur pada `.toast`). Regresi terakhir 0.9.4: `t56` 21, `t47` 83, `t49` 161, `t53` 32 (backend Supabase produksi), `t55` 51, `t44` 7, `t39` 39 asersi; live `t50` 180 asersi lulus di `?v=227843e` | Lulus |
 
 ## Deployment GitHub Pages
 

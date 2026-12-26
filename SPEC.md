@@ -1129,7 +1129,7 @@ after reload fills it in).
   `apple-mobile-web-app-capable`, `apple-mobile-web-app-title` "Time Boxing",
   `apple-mobile-web-app-status-bar-style` default, and `mobile-web-app-capable`.
 - **Service worker** (`sw.js` at repo root, scope `./`): `CACHE_VERSION` is
-  `v0.9.4-1`, cache name `tbk-shell-v0.9.4-1`. On `install` all 41 entries of
+  `v0.9.5-1`, cache name `tbk-shell-v0.9.5-1`. On `install` all 41 entries of
   `APP_SHELL` are fetched with `cache: 'reload'` and stored under absolute URLs
   with query/hash stripped (`cacheKey`), covering `index.html`,
   `manifest.webmanifest`, all four CSS files, all app modules (including
@@ -1283,3 +1283,10 @@ The transient toast (`.toast`, `role="status" aria-live="polite"`) was a solid d
 - **Unchanged**: timings (`duration` default 2800 ms, undo 6000 ms), markup (`#toast`, `.toast-message`, `#toastAction` in `index.html`), action handling, pause on hover/focus, and `hideToast()` semantics (still hides immediately).
 - **SW cache & version**: `CACHE_VERSION = 'v0.9.4-1'`, cache `tbk-shell-v0.9.4-1`, 41 `APP_SHELL` entries, 28 import-map modules; `index.html` `app-version` 0.9.4 and Tentang "versi 0.9.4". Changed files: `css/main.css`, `index.html`, `sw.js`.
 - **Verified**: local `t56` (21 asserts: version/cache; entrance is `toast-in` 280 ms with `cubic-bezier(0.22, 1, 0.36, 1)` and keyframes opacity 0 -> 1, blur(4px) -> blur(0), translate 10px -> 0 without scale; computed radius 14px < half height; `backdrop-filter` blur(16px) saturate(1.7); translucent gradient with transparent background color; hairline border + shadow; font 12.8 px weight 500 and dark `--text`; short undo toast on one line; Urungkan 44 px with 10 px radius; fits above the visible footer at 500 px with no overflow; plain toast shares the same glass style; reduced motion yields no animation and opacity 1; long text + action inside 360 px without horizontal overflow), `t47` (83), `t49` (161), `t53` (32, Supabase backend), `t55` (51), `t44` (7), `t39` (39); live `t50` (180 asserts at `?v=227843e`); README report rows #188-#189.
+
+## 22.25 More transparent toast glass (0.9.5)
+
+Follow-up tweak to the 0.9.4 toast surface: the white gradient opacity drops from 82%→66% to **56%→38%** (44%–62% transparent, ~53% on average), the backdrop blur increases from `blur(16px)` to `blur(18px)` (still `saturate(170%)`), the `--border-strong` hairline rises to 80% opacity so the rounded-rect outline stays legible, the shadow/inset highlight are softened (`0 12px 30px rgb(15 23 42 / 14%)`, `0 1px 4px rgb(15 23 42 / 6%)`, inset top highlight 75%), and the `@supports not` fallback goes from 96% to 92% surface opacity. Shape (`border-radius: 14px`, `width: max-content`, 58 px bottom offset), text size/weight/color, 44 px Undo action, `toast-in` animation, markup and behaviour are unchanged.
+
+- **SW cache & version**: `CACHE_VERSION = 'v0.9.5-1'`, cache `tbk-shell-v0.9.5-1`, 41 `APP_SHELL` entries, 28 import-map modules; `index.html` `app-version` 0.9.5 and Tentang "versi 0.9.5". Changed files: `css/main.css`, `index.html`, `sw.js`.
+- **Verified**: live deployment fetch (`?v=b886bc3`) confirms `app-version` 0.9.5, `sw.js` `v0.9.5-1`, and `css/main.css` with the 56%→38% surface gradient and `blur(18px) saturate(170%)`; the local suite was intentionally not re-run for this CSS-only change. Last full regression at 0.9.4: `t56` (21), `t47` (83), `t49` (161), `t53` (32), `t55` (51), `t44` (7), `t39` (39); live `t50` (180 asserts at `?v=227843e`); README report row #190.
