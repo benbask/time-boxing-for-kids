@@ -340,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.2.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.3.
 
 ## Panel atas yang ringkas
 
@@ -788,7 +788,7 @@ Rangkaian penyempurnaan UX sentuh yang disetujui:
   memakai konfirmasi eksplisit dan bisa diurungkan.
 - **Aksesibilitas**: cincin fokus keyboard 3 px di tombol, strip durasi menjadi
   `<button>` dengan label "Majukan mulai"/"Perpanjang selesai", dan
-  `prefers-reduced-motion` mematikan animasi cue/toast/pulse.
+  `prefers-reduced-motion` mematikan animasi cue dan toast.
 
 | # | Pengujian | Hasil |
 | --- | --- | --- |
@@ -888,6 +888,52 @@ bila teks atau status benar-benar berubah. Versi 0.9.2, cache
 **Belum diuji (0.9.2):** perilaku status sinkron di perangkat Android fisik
 dengan koneksi tidak stabil (putus-sambung); verifikasi dilakukan di Chrome
 headless dengan CDP dan backend Supabase produksi.
+
+### Deslop UI: ikon SVG dan teks ringkas (0.9.3)
+
+Perapian UI mengikuti aturan deslop-ui tanpa fitur baru: ikon UI berupa SVG
+inline lewat helper `icon(name)` di `js/utils.js`, teks dipangkas, dan sisa
+gaya yang tidak terpakai dibuang. Skema data tetap v1, tidak ada berkas baru,
+`APP_SHELL` tetap 41 entri dan import map tetap 28 modul.
+
+- **Ikon**: tanda merek dan tiga tombol navigasi memakai SVG (tanda merek
+  berlatar primer datar, bukan gradien); emoji UI diganti ikon SVG untuk ubah
+  dan hapus profil, edit kegiatan, catatan, penanda bentrok, tombol tutup
+  notifikasi/pil durasi/petunjuk gestur/mode fokus, ikon peringatan notice,
+  centang tema, pin lokasi, serta enam kategori hari penting (pita Hari, pita
+  Minggu, sel Bulan, daftar, dan pemilih kategori). Emoji avatar profil tetap
+  data pilihan pengguna. Indikator menu tampilan terpilih memakai mask SVG.
+- **Teks**: subjudul halaman Profil/Pengaturan, subjudul kartu Tema dan Hari
+  penting, catatan footer, badge "Opsional" dan "PWA", serta kalimat berulang
+  di Sinkron, PWA, dan Tentang dihapus. Hint legend timeline menjadi "Ketuk
+  area kosong untuk menambah kegiatan" (tanpa hitungan kegiatan), hint Minggu
+  dipendekkan, pemisah `·` pada ringkasan/daftar/judul kegiatan diganti koma,
+  meta profil menjadi "N kegiatan" (visibilitas tetap lewat sakelar), dan
+  ringkasan bentrok memakai koma.
+- **Tombol & layout**: tombol "Hari ini"/"Minggu ini" di kepala tampilan
+  Minggu/Bulan dihapus karena ikon kalender bertanggal di toolbar, judul
+  merek, dan item menu `⋯` tetap menjadi pintasan hari ini (di ≤300 px ikon
+  disembunyikan dan item menu tetap ada). Tetap satu tombol primer per
+  tampilan (Tambah profil di Profil, Buat kode sinkron di Pengaturan, + Tambah
+  hari penting dan Ekspor kini `btn-ghost`).
+- **Gaya**: titik status sinkron tidak berdenyut lagi (keyframes pulse
+  dihapus); label statistik dan jadwal shalat tidak lagi dipaksa huruf kapital;
+  sakelar dan tombol baris profil tanpa bingkai bersarang (target sentuh tetap
+  ≥44 px); kotak peringatan Penyimpanan berbingkai kiri berwarna diganti teks
+  kartu biasa; aturan `.brand-sub`, `.page-sub`, `.card-warning`,
+  `.optional-tag`, `.footer-note`, `.nav-btn`, dan `.phase-tag` dibersihkan.
+- **Tetap**: pita plastik melayang hari penting di Hari, pita Minggu, ikon
+  kategori di Bulan, teks status "Tersinkron real-time · …", pil durasi, dan
+  seluruh perilaku 0.8.9–0.9.2. Detail ada di SPEC §22.23.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 186 | Lokal (Chrome headless, CDP, 500 px dan 360 px): `t55` 51 asersi deslop - halaman versi 0.9.3, hanya cache SW `tbk-shell-v0.9.3-1` (41 entri same-origin); tanda merek SVG latar datar (`background-image: none`), 3 tombol navigasi SVG tanpa emoji, ikon SVG untuk edit, catatan, penanda bentrok, notice + chevron + tutup, tutup pil durasi, keluar mode fokus, dan chip kategori `school`; titik status sinkron tidak beranimasi; footer hanya "Tersimpan di perangkat" tanpa catatan duplikat; hint legend pendek tanpa `·` dan tanpa hitungan kegiatan; tombol hari ini tetap ada di toolbar dan menu `⋯` (item menu) sementara kepala Minggu/Bulan tanpa tombol duplikat; Minggu dan Bulan memakai ringkasan berkoma "2 kegiatan, 1 bentrok", ikon pita Minggu `school` + penanda bentrok `alert`, 3 sel `school` + bentrok di Bulan; Profil tetap satu tombol primer, meta "2 kegiatan", ikon `pencil`/`trash`, sakelar dan tombol baris berlatar transparan tanpa border (44 px); Pengaturan satu tombol primer `syncCreate`, baris hari penting "Libur sekolah, … , 3 hari" + ikon `school`/`trash`, statistik tetap menghitung "Hari penting 1" dan "Kegiatan 2", label statistik/kota tidak uppercase, tanpa border kiri berwarna, tanpa sisa `.card-warning`/`.optional-tag`/`.page-sub`/`.footer-note`, kartu Tentang ringkas dan footer terlihat; empty state "Belum ada hari penting."; di 360 px Pengaturan, Profil (kontrol 44 px di dalam layar), dan Hari (pita melayang di dalam layar) tanpa overflow horizontal dan footer terlihat; tanpa exception. Regresi: `t47` 83 asersi, `t49` 161 asersi, `t53` 32 asersi (backend Supabase produksi), `t44` 7 asersi, `t39` 39 asersi tetap lulus | Lulus |
+| 187 | Live produksi (`?v=bc37596`, HTTPS, `t50`, 180 asersi): hanya cache SW `tbk-shell-v0.9.3-1` (41 entri same-origin tanpa URL Supabase), import map 28 modul dan 25 sumber JS ber-`?v=bc37596`, halaman versi 0.9.3 (`app-version` 0.9.3); seluruh skenario UX, hari penting (pita Hari, pita Minggu, Bulan, editor), sinkron, dan pemeriksaan live lulus di produksi dengan ikon SVG; URL tetap `?v=bc37596`, tanpa exception | Lulus |
+
+**Belum diuji (0.9.3):** tampilan ikon SVG dan teks ringkas pada perangkat
+Android fisik (termasuk pembaca layar); verifikasi dilakukan di Chrome headless
+dengan CDP.
 
 ## Deployment GitHub Pages
 
