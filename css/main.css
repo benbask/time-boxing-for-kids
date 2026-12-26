@@ -1892,11 +1892,38 @@ a.btn {
   font-size: 0.8rem;
   line-height: 1.4;
   text-align: left;
+  /* Scale grows out of the bottom edge, the edge the toast rises from. */
+  transform-origin: 50% 100%;
 }
 
 .toast[hidden] { display: none; }
 
-.toast.is-showing { animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+/* Entrance: rises its own height from the bottom edge on spring.toast
+   (stiffness 280, damping 24: ~165 ms to arrive, ~4% past at ~270 ms,
+   settled by ~525 ms). Without linear() it falls back to ease.out. */
+.toast.is-showing {
+  animation: toast-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  .toast.is-showing {
+    animation: toast-in 525ms linear(0, 0.0279, 0.0985, 0.1952, 0.3051, 0.4183, 0.5279, 0.6292, 0.7194, 0.7971, 0.862, 0.9145, 0.9556, 0.9867, 1.0091, 1.0242, 1.0335, 1.0382, 1.0394, 1.0383, 1.0354, 1.0316, 1.0272, 1.0228, 1.0185, 1.0145, 1.0109, 1.0079, 1.0054, 1.0033, 1.0017, 1.0005, 0.9996, 0.999, 0.9987, 1) both;
+  }
+}
+
+/* Exit: dismissed in place, no travel: fades and shrinks back into its blur
+   on transition.dismiss (200 ms, ease.away). */
+.toast.is-leaving {
+  pointer-events: none;
+  animation: toast-out 0.2s cubic-bezier(0.33, 0.17, 0.67, 0.5) both;
+}
+
+/* Retarget: a second toast while this one rests swaps its text in place with
+   a light blur (blur.icon, transition.swap) instead of replaying the entrance. */
+.toast.is-updating .toast-message,
+.toast.is-updating .toast-action {
+  animation: toast-swap 0.15s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
 
 .toast-message {
   flex: 1 1 auto;
@@ -1926,8 +1953,18 @@ a.btn {
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translate(-50%, 10px); filter: blur(4px); }
-  to { opacity: 1; transform: translate(-50%, 0); filter: blur(0); }
+  from { opacity: 0; transform: translate(-50%, 100%) scale(0.96); filter: blur(4px); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+}
+
+@keyframes toast-out {
+  from { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+  to { opacity: 0; transform: translate(-50%, 0) scale(0.96); filter: blur(4px); }
+}
+
+@keyframes toast-swap {
+  from { opacity: 0; filter: blur(2px); }
+  to { opacity: 1; filter: blur(0); }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -1935,7 +1972,10 @@ a.btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast.is-showing { animation: none !important; }
+  .toast.is-showing,
+  .toast.is-leaving,
+  .toast.is-updating .toast-message,
+  .toast.is-updating .toast-action { animation: none !important; }
 }
 
 .noscript {

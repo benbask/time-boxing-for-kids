@@ -4,6 +4,10 @@
  */
 
 let toastTimer = null;
+let toastLeaveTimer = null;
+let toastSwapTimer = null;
+const TOAST_LEAVE_MS = 200;
+const TOAST_SWAP_MS = 160;
 
 function toastElements() {
   const toast = document.getElementById('toast');
@@ -24,24 +28,64 @@ function toastElements() {
   return { toast, message, action };
 }
 
+function clearToastTimers() {
+  clearTimeout(toastTimer);
+  clearTimeout(toastLeaveTimer);
+  clearTimeout(toastSwapTimer);
+  toastTimer = null;
+  toastLeaveTimer = null;
+  toastSwapTimer = null;
+}
+
+function resetToast({ toast, action }) {
+  toast.hidden = true;
+  toast.classList.remove('is-showing', 'is-leaving', 'is-updating');
+  action.hidden = true;
+  action.onclick = null;
+  action.textContent = '';
+}
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/** Hide immediately, without the exit animation (reset / forced cleanup). */
 export function hideToast() {
+  clearToastTimers();
+  const parts = toastElements();
+  if (!parts) return;
+  resetToast(parts);
+}
+
+/** Toast timed out: leaves like a dismissed toast, in place on transition.dismiss. */
+function leaveToast() {
   clearTimeout(toastTimer);
   toastTimer = null;
   const parts = toastElements();
   if (!parts) return;
-  parts.toast.hidden = true;
-  parts.toast.classList.remove('is-showing');
-  parts.action.hidden = true;
-  parts.action.onclick = null;
-  parts.action.textContent = '';
+  const { toast, action } = parts;
+  action.onclick = null;
+  if (prefersReducedMotion()) {
+    hideToast();
+    return;
+  }
+  toast.classList.remove('is-showing', 'is-updating', 'is-leaving');
+  void toast.offsetWidth;
+  toast.classList.add('is-leaving');
+  clearTimeout(toastLeaveTimer);
+  toastLeaveTimer = window.setTimeout(() => {
+    if (toast.classList.contains('is-leaving')) resetToast(parts);
+  }, TOAST_LEAVE_MS);
 }
 
 export function showToast(message, { duration = 2800, actionLabel = '', onAction = null } = {}) {
   const parts = toastElements();
   if (!parts) return;
   const { toast, message: messageEl, action } = parts;
-  clearTimeout(toastTimer);
-  toastTimer = null;
+  clearToastTimers();
+  const wasVisible = !toast.hidden;
+  const wasLeaving = toast.classList.contains('is-leaving');
+  toast.classList.remove('is-leaving');
   messageEl.textContent = message;
 
   const hasAction = Boolean(actionLabel) && typeof onAction === 'function';
@@ -58,10 +102,20 @@ export function showToast(message, { duration = 2800, actionLabel = '', onAction
   }
 
   toast.hidden = false;
-  // Restart the subtle entrance so consecutive toasts are noticed.
-  toast.classList.remove('is-showing');
-  void toast.offsetWidth;
-  toast.classList.add('is-showing');
+  if (!wasVisible || wasLeaving) {
+    // Entrance: rises its own height from the bottom edge on spring.toast while
+    // the glass un-blurs. Hidden -> shown always plays it.
+    toast.classList.remove('is-showing', 'is-updating');
+    void toast.offsetWidth;
+    toast.classList.add('is-showing');
+  } else {
+    // Retarget: a toast already at rest swaps its content in place with a light
+    // blur; the entrance is not replayed and the box does not jump.
+    toast.classList.remove('is-updating');
+    void toast.offsetWidth;
+    toast.classList.add('is-updating');
+    toastSwapTimer = window.setTimeout(() => toast.classList.remove('is-updating'), TOAST_SWAP_MS);
+  }
 
   const dismiss = () => {
     // Keep an undo toast readable while the pointer or keyboard is on it.
@@ -69,7 +123,7 @@ export function showToast(message, { duration = 2800, actionLabel = '', onAction
       toastTimer = window.setTimeout(dismiss, 1600);
       return;
     }
-    hideToast();
+    leaveToast();
   };
   toastTimer = window.setTimeout(dismiss, Math.max(800, duration));
 }
