@@ -340,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.3.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.4.
 
 ## Panel atas yang ringkas
 
@@ -934,6 +934,44 @@ gaya yang tidak terpakai dibuang. Skema data tetap v1, tidak ada berkas baru,
 **Belum diuji (0.9.3):** tampilan ikon SVG dan teks ringkas pada perangkat
 Android fisik (termasuk pembaca layar); verifikasi dilakukan di Chrome headless
 dengan CDP.
+
+### Toast kaca buram dengan animasi halus (0.9.4)
+
+Notifikasi aksi (toast, termasuk toast **Urungkan**) dirapikan agar menyatu
+dengan UI kaca buram: bukan kapsul gelap oval lagi, melainkan kotak
+rounded-rect transparan ber-blur dengan teks lebih kecil dan animasi masuk yang
+halus. Markup, durasi, dan perilaku toast tidak berubah.
+
+- **Bentuk & bahan**: `width: max-content` (pesan pendek tetap satu baris),
+  `max-width: min(430px, calc(100vw - 24px))`, radius 14 px (rounded rectangle,
+  bukan oval), berjarak 58 px dari bawah + safe area. Latar gradasi putih
+  transparan 82%→66% dengan `backdrop-filter: blur(16px) saturate(170%)` (plus
+  `-webkit-`), garis tepi tipis `--border-strong` 70%, bayangan berlapis dan
+  kilau atas; tanpa dukungan backdrop-filter latar menjadi 96% opasitas. Teks
+  memakai `--text` gelap, bukan putih di atas hitam.
+- **Teks & tombol**: teks toast 0,8 rem (12,8 px) weight 500, rata kiri,
+  line-height 1,4; padding `8px 10px 8px 14px`. Tombol **Urungkan** tetap
+  target sentuh 44 px, radius 10 px, latar primer, teks 0,78 rem tebal, dan
+  cincin fokus 3 px `--focus-ring` (bukan cincin putih di atas permukaan
+  terang).
+- **Animasi**: `.toast.is-showing` memutar `toast-in 0,28 dtk
+  cubic-bezier(0.22, 1, 0.36, 1)` - opacity 0→1, naik `translateY` 10 px→0,
+  dan `filter: blur(4px)`→`blur(0)` seperti kaca mengembang. Tanpa animasi
+  skala agar area sentuh 44 px tidak mengecil di frame awal. Reduced-motion
+  mematikan animasi (`animation: none !important`).
+- **Tetap**: `showToast`/`showUndoToast`/`hideToast`, durasi 2,8 dtk (undo 6
+  dtk), pause saat hover/fokus, posisi di atas footer dan pil durasi. Versi
+  0.9.4, cache `tbk-shell-v0.9.4-1` (41 entri), modul tetap 28. Detail ada di
+  SPEC §22.24.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 188 | Lokal (Chrome headless, CDP, 500 px lalu 360 px): `t56` 21 asersi toast - halaman versi 0.9.4, hanya cache SW `tbk-shell-v0.9.4-1` (41 entri); toast memutar animasi `toast-in` 280 ms dengan kurva `cubic-bezier(0.22, 1, 0.36, 1)` dan keyframes opacity 0→1, blur(4px)→blur(0), geser 10 px→0 tanpa skala; radius 14 px di keempat sudut (< setengah tinggi, rounded rectangle); `backdrop-filter` blur(16px) saturate(170%); gradasi transparan dengan warna latar transparan; border 1 px + shadow; teks 12,8 px weight 500 berwarna `--text` gelap; pesan pendek + tombol Urungkan satu baris; Urungkan 44 px radius 10 px; toast utuh di atas footer yang terlihat pada 500 px tanpa overflow; toast polos (tanpa aksi) bergaya kaca yang sama; reduced-motion: `animationName: none`, 0 animasi aktif, opacity 1; teks panjang + aksi di 360 px tetap di dalam layar tanpa overflow dan footer terlihat; screenshot `t56-toast-500.png` & `t56-toast-360.png`; tanpa exception. Regresi: `t47` 83, `t49` 161, `t53` 32 (backend Supabase produksi), `t55` 51, `t44` 7, `t39` 39 asersi tetap lulus | Lulus |
+| 189 | Live produksi (`?v=227843e`, HTTPS, `t50`, 180 asersi): hanya cache SW `tbk-shell-v0.9.4-1` (41 entri same-origin tanpa URL Supabase), import map 28 modul dan 25 sumber JS ber-`?v=227843e`, halaman versi 0.9.4 (`app-version` 0.9.4); seluruh skenario UX, hari penting, sinkron, dan pemeriksaan live lulus di produksi; URL tetap `?v=227843e`, tanpa exception | Lulus |
+
+**Belum diuji (0.9.4):** efek blur kaca dan animasi masuk toast pada perangkat
+Android fisik (termasuk performa `backdrop-filter`); verifikasi dilakukan di
+Chrome headless dengan CDP.
 
 ## Deployment GitHub Pages
 
