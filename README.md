@@ -340,7 +340,7 @@ dipakai saat tidak ada internet.
   app shell + data lokal (daftar kota ikut di-cache; kamera QR memakai perangkat).
   Di Safari iOS, PWA berjalan sebagai tab/Layar Utama dengan batasan WebKit.
 - **Versi cache**: naikkan `CACHE_VERSION` di `sw.js` dan `app-version` di
-  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.5.
+  `index.html` bila daftar app shell berubah; halaman memakai versi 0.9.6.
 
 ## Panel atas yang ringkas
 
@@ -987,6 +987,56 @@ perilaku toast tidak berubah. Versi 0.9.5, cache `tbk-shell-v0.9.5-1`
 | # | Pengujian | Hasil |
 | --- | --- | --- |
 | 190 | Verifikasi rilis live (`?v=b886bc3`, HTTPS): `index.html` memuat `app-version` 0.9.5, `sw.js` memuat `v0.9.5-1`, `css/main.css` memuat gradasi `--surface` 56% → 38% dan `blur(18px) saturate(170%)`; sesuai permintaan, suite lokal tidak dijalankan ulang untuk perubahan CSS ini (perubahan hanya nilai warna/blur pada `.toast`). Regresi terakhir 0.9.4: `t56` 21, `t47` 83, `t49` 161, `t53` 32 (backend Supabase produksi), `t55` 51, `t44` 7, `t39` 39 asersi; live `t50` 180 asersi lulus di `?v=227843e` | Lulus |
+
+### Toast mengikuti resep Animate UI (0.9.6)
+
+Animasi toast kini mengikuti resep **Toast** dari skill `animate-ui`
+(`references/recipes/toast.md`, `tokens.md`, `rules.md`), diterjemahkan ke CSS
+murni karena aplikasinya statis tanpa framework atau CDN:
+
+- **Masuk (`spring.toast`)**: stiffness 280, damping 24, massa 1 — tiba
+  ~165 ms, melewati ~4% di ~270 ms, tenang ~525 ms. Dipetakan ke
+  `animation-timing-function: linear(...)` 36 sampel (15 ms) kurva pegas
+  tersebut, durasi 525 ms, dengan fallback `ease.out`
+  (`cubic-bezier(0.23, 1, 0.32, 1)`, 500 ms) bila `linear()` tak didukung.
+  Toast naik dari tepi bawah sejauh tinggi sendiri (`translate(-50%, 100%)`
+  → `translate(-50%, 0)`), tumbuh dari `scale.toast` 0.96 → 1 dengan
+  `transform-origin: 50% 100%` (tepi bawah), dan keluar dari `blur.surface`
+  `blur(4px)` → `blur(0)`, opacity 0 → 1. Overshoot pegas memberi hentakan
+  "mendarat" beberapa piksel di atas posisi akhir.
+- **Keluar (`transition.dismiss`)**: saat waktu habis, toast tidak lagi
+  langsung hilang; ia memudar dan menyusut kembali ke blur di tempat
+  (`translate(-50%, 0)` tetap, `scale` 1 → 0.96, `blur(0)` → `blur(4px)`,
+  opacity 1 → 0) selama 200 ms dengan `ease.away`
+  (`cubic-bezier(0.33, 0.17, 0.67, 0.5)`), `pointer-events: none`, lalu
+  direset dan `hidden` setelah animasi selesai. Toast baru saat toast lama
+  sedang keluar membatalkan timer keluar dan memutar ulang masuknya.
+- **Retarget di tempat**: toast baru saat toast sebelumnya masih diam tidak
+  memutar ulang animasi masuk atau menggeser kotak; teksnya diganti dengan
+  swap halus `opacity` + `blur.icon` `blur(2px)` → 0 selama 150 ms
+  (`ease.out`), tanpa skala (aturan B9: teks yang berubah tidak di-scale).
+  Tombol **Urungkan** tetap menutup toast saat itu juga lalu menjalankan
+  aksinya (yang biasanya memunculkan toast konfirmasi baru).
+- **Reduced motion** (aturan proyek): seluruh animasi toast (`toast-in`,
+  `toast-out`, swap teks) dimatikan `animation: none !important` dan toast
+  yang waktunya habis langsung disembunyikan tanpa fase keluar. (Skill
+  Animate UI menyisakan fade+blur tanpa gerakan saat reduced motion; aturan
+  proyek yang ada tetap diutamakan.)
+- **Tetap**: `showToast`/`showUndoToast`/`hideToast` (hide instan untuk
+  reset), durasi 2,8 dtk / 6 dtk undo, jeda saat hover/fokus, gaya kaca
+  bening 56%→38% + `blur(18px)` (0.9.5), radius 14 px, teks 0,8 rem, tombol
+  Urungkan 44 px, posisi 58 px di atas tepi bawah + safe area, markup dan
+  `role="status"`. Versi 0.9.6, cache `tbk-shell-v0.9.6-1` (41 entri), 28
+  modul. Detail ada di SPEC §22.26.
+
+| # | Pengujian | Hasil |
+| --- | --- | --- |
+| 191 | Lokal (Chrome headless, CDP, 500 px lalu 360 px): `t56` 36 asersi - halaman versi 0.9.6, hanya cache SW `tbk-shell-v0.9.6-1` (41 entri); masuk `toast-in` 525 ms dengan easing `linear(...)` pegas `spring.toast` (puncak 1.0394), keyframes `translate(-50%, 100%) scale(0.96)` opacity 0 `blur(4px)` → `scale(1)` opacity 1 `blur(0)`, `transform-origin` di tepi bawah (sama dengan tinggi layout), frame tengah opacity antara 0 dan 1; saat diam: radius 14 px, `backdrop-filter` blur(18px) saturate(1.7), gradasi 56%→38% transparan, border 1 px + shadow, teks ≤13 px weight 500 warna `--text`, satu baris, Urungkan ≥44 px radius 10 px, toast di atas footer terlihat pada 500 px tanpa overflow; retarget: pesan baru memutar `toast-swap` 150 ms `cubic-bezier(0.23, 1, 0.32, 1)` keyframes opacity 0 `blur(2px)` → opacity 1 tanpa scale, animasi `toast-in` yang selesai tidak diputar ulang, permukaan tetap diam; keluar saat timeout 800 ms: kelas `is-leaving`, `pointer-events: none`, `toast-out` 200 ms `cubic-bezier(0.33, 0.17, 0.67, 0.5)`, keyframes scale 1 → 0.96, opacity 1 → 0, `blur(4px)`, tanpa translasi, lalu hidden + reset; toast baru di tengah fase keluar membatalkan timer dan memutar `toast-in` lagi; reduced motion: `animationName: none`, 0 animasi, opacity 1, timeout langsung hidden tanpa `is-leaving`; 360 px dengan teks panjang + Urungkan tetap di dalam layar tanpa overflow dan footer terlihat; tanpa exception. Regresi: `t47` 83, `t49` 161, `t53` 32 (backend Supabase produksi), `t55` 51, `t44` 7, `t39` 39 asersi lulus | Lulus |
+| 192 | Live produksi (`?v=044de4b`, HTTPS, `t50`, 180 asersi): hanya cache SW `tbk-shell-v0.9.6-1` (41 entri same-origin), import map 28 modul, halaman versi 0.9.6; verifikasi live memastikan `index.html` `app-version` 0.9.6, `sw.js` `v0.9.6-1`, `css/main.css` memuat kurva linear puncak 1.0394, `toast-out` ease.away, keyframes naik dari 100% + scale 0.96, dan `js/ui.js` memuat `leaveToast`; seluruh skenario UX, hari penting, sinkron, dan pemeriksaan live lulus; tanpa exception | Lulus |
+
+**Belum diuji (0.9.6):** rasa gerak pegas masuk, fase keluar, dan swap teks
+pada perangkat Android fisik (termasuk performa `filter` + `backdrop-filter`
+bersamaan); verifikasi dilakukan di Chrome headless dengan CDP.
 
 ## Deployment GitHub Pages
 
