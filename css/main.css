@@ -1865,56 +1865,73 @@ a.btn {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(60px + env(safe-area-inset-bottom));
+  bottom: calc(58px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 80;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  max-width: min(440px, calc(100vw - 24px));
-  padding: 10px 18px;
-  border-radius: 18px;
-  background: var(--text);
-  color: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 0.86rem;
-  text-align: center;
+  width: max-content;
+  max-width: min(430px, calc(100vw - 24px));
+  padding: 8px 10px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 82%, transparent),
+    color-mix(in srgb, var(--surface) 66%, transparent)
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow:
+    0 14px 34px rgb(15 23 42 / 16%),
+    0 2px 6px rgb(15 23 42 / 7%),
+    inset 0 1px 0 rgb(255 255 255 / 80%);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-align: left;
 }
 
 .toast[hidden] { display: none; }
 
-.toast.is-showing { animation: toast-in 0.18s ease-out; }
+.toast.is-showing { animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 
 .toast-message {
   flex: 1 1 auto;
   min-width: 0;
+  font-weight: 500;
 }
 
 .toast-action {
   flex: none;
   min-height: 44px;
-  margin: -4px -10px -4px 0;
+  margin: -4px 0;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-contrast);
   font-weight: 700;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 
 .toast-action:hover { background: var(--primary-strong); }
 .toast-action[hidden] { display: none; }
 .toast-action:focus-visible {
-  outline: 3px solid var(--surface);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translate(-50%, 8px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; transform: translate(-50%, 10px); filter: blur(4px); }
+  to { opacity: 1; transform: translate(-50%, 0); filter: blur(0); }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .toast { background: color-mix(in srgb, var(--surface) 96%, transparent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
