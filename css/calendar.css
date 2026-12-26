@@ -36,7 +36,15 @@
 
 .notice strong { color: var(--text); }
 
-.notice .notice-icon { flex: none; font-size: 1rem; line-height: 1.3; }
+.notice .notice-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.notice-icon .icon { width: 18px; height: 18px; }
 
 .notice-warning {
   background: var(--warning-soft);
@@ -69,7 +77,8 @@
   cursor: pointer;
 }
 
-.notice-summary .notice-icon { font-size: 0.95rem; }
+.notice-summary .notice-icon { margin-top: 0; }
+.notice-summary .notice-icon .icon { width: 17px; height: 17px; }
 
 .notice-text {
   flex: 1 1 auto;
@@ -82,11 +91,12 @@
 
 .notice-chevron {
   flex: none;
+  display: grid;
+  place-items: center;
   color: var(--warning);
-  font-size: 1.1rem;
-  line-height: 1;
   transition: transform 0.15s ease;
 }
+.notice-chevron .icon { width: 18px; height: 18px; }
 
 .notice-collapsible.is-open .notice-chevron { transform: rotate(90deg); }
 
@@ -183,6 +193,7 @@
   transform: translateY(-50%);
   cursor: pointer;
 }
+.notice-close .icon { width: 18px; height: 18px; }
 
 .notice-close:active {
   background: color-mix(in srgb, var(--text-muted) 16%, transparent);
@@ -322,9 +333,10 @@
 
 .special-chip-icon {
   flex: none;
-  font-size: 0.92rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
 }
+.special-chip-icon .icon { width: 15px; height: 15px; }
 
 .special-chip-title {
   min-width: 0;
@@ -650,10 +662,9 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  font-size: 0.72rem;
-  line-height: 1;
   opacity: 0.55;
 }
+.event-edit .icon { width: 14px; height: 14px; }
 
 .event-edit:hover,
 .event-edit:focus-visible {
@@ -698,11 +709,6 @@
   flex: none;
   font-weight: 600;
   font-size: 0.66rem;
-}
-
-.event-duration-inline::before {
-  content: "·";
-  margin-right: 3px;
 }
 
 /* Compact blocks hide the time line, so the duration moves next to the title. */
@@ -756,11 +762,13 @@
 
 .event-note-icon {
   position: absolute;
-  top: 6px;
-  right: 36px;
-  font-size: 0.7rem;
+  top: 5px;
+  right: 34px;
+  display: grid;
+  place-items: center;
   opacity: 0.65;
 }
+.event-note-icon .icon { width: 13px; height: 13px; }
 
 .event-block.is-compact .event-note-icon { display: none; }
 
@@ -807,13 +815,14 @@
 
 .event-conflict-mark {
   position: absolute;
-  bottom: 3px;
+  bottom: 4px;
   right: 6px;
-  font-size: 0.66rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
   color: var(--warning);
   pointer-events: none;
 }
+.event-conflict-mark .icon { width: 12px; height: 12px; }
 
 /* The marker replaces the pencil on conflicted blocks; tapping the block still
    opens the editor, so nothing is lost. */
@@ -963,6 +972,7 @@
   color: var(--warning);
   font-weight: 600;
 }
+.legend-conflict .icon { width: 13px; height: 13px; }
 
 /* --------------------------------------------------- placeholder views --- */
 
@@ -984,18 +994,6 @@
   max-width: 46ch;
   font-size: 0.88rem;
   color: var(--text-muted);
-}
-
-.phase-tag {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .timeline-empty {
@@ -1127,6 +1125,7 @@ body.is-focus .timeline-scroll {
 }
 
 .gesture-hint-close:hover { background: var(--surface-3); color: var(--text); }
+.gesture-hint-close .icon { width: 16px; height: 16px; }
 
 @media (max-width: 480px) {
   .gesture-hint {
@@ -1334,9 +1333,11 @@ body.is-gesturing {
   position: absolute;
   top: 2px;
   right: 2px;
-  font-size: 0.62rem;
+  display: grid;
+  place-items: center;
   color: var(--warning);
 }
+.week-conflict .icon { width: 11px; height: 11px; }
 
 /* Frosted ribbon across the week columns, from the first to the last visible
    day of a special-day range. It floats above the scrolled grid and stays
@@ -1369,7 +1370,7 @@ body.is-gesturing {
   justify-content: center;
 }
 .week-ribbon-chip.is-narrow .week-ribbon-tape { padding: 0; }
-.week-ribbon-chip .special-chip-icon { font-size: 0.82rem; }
+.week-ribbon-chip .special-chip-icon .icon { width: 13px; height: 13px; }
 .week-ribbon-title {
   position: relative;
   z-index: 1;
@@ -1676,12 +1677,14 @@ body.is-gesturing {
 .month-special,
 .month-conflict {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  font-size: 0.6rem;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
 }
-.month-special { font-size: 0.7rem; }
-.month-conflict { top: auto; right: auto; left: 2px; bottom: 2px; color: var(--warning); }
+.month-special .icon { width: 11px; height: 11px; }
+.month-conflict { top: auto; right: auto; left: 3px; bottom: 3px; color: var(--warning); }
+.month-conflict .icon { width: 10px; height: 10px; }
 .month-dots {
   display: flex;
   flex-wrap: wrap;
@@ -1860,6 +1863,7 @@ body.is-gesturing {
 }
 
 .duration-pill-close:hover { background: var(--surface-2); color: var(--text); }
+.duration-pill-close .icon { width: 18px; height: 18px; margin: auto; }
 
 @media (max-width: 380px) {
   .duration-pill { padding-left: 6px; gap: 4px; }

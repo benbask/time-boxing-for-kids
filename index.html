@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Time Boxing for Kids</title>
-  <meta name="app-version" content="0.9.2">
+  <meta name="app-version" content="0.9.3">
   <meta name="description" content="Jadwal keluarga sederhana dalam satu garis waktu visual. Tanpa login, data tersimpan di browser dan sinkron opsional antarperangkat.">
   <meta name="theme-color" content="#1f9d8f">
   <!-- PWA: installable di Android/desktop, mode standalone, dan app shell offline. -->
@@ -69,22 +69,23 @@
   <div class="app">
     <header class="app-header">
       <button type="button" class="brand brand-home" data-action="go-home" aria-label="Kembali ke hari ini" title="Kembali ke hari ini">
-        <span class="brand-mark" aria-hidden="true">⏰</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3 2"/></svg>
+        </span>
         <span class="brand-text">
           <span class="brand-title" role="heading" aria-level="1">Time Boxing for Kids</span>
-          <span class="brand-sub">Jadwal keluarga dalam satu garis waktu</span>
         </span>
       </button>
 
       <nav class="main-nav" aria-label="Navigasi utama">
         <button type="button" class="nav-icon-btn" data-action="set-view" data-view="day" aria-label="Kalender" title="Kalender">
-          <span aria-hidden="true">📅</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
         </button>
         <button type="button" class="nav-icon-btn" data-action="set-view" data-view="profiles" aria-label="Profil keluarga" title="Profil">
-          <span aria-hidden="true">👥</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><path d="M15.5 6.2a3 3 0 0 1 0 5.8M17 14.9c2 .5 3.3 2 3.7 4.3"/></svg>
         </button>
         <button type="button" class="nav-icon-btn" data-action="set-view" data-view="settings" aria-label="Pengaturan" title="Pengaturan">
-          <span aria-hidden="true">⚙️</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>
         </button>
       </nav>
     </header>
@@ -146,7 +147,7 @@
           <div class="focus-actions">
             <button type="button" class="mini-btn" data-action="go-today">Hari ini</button>
             <button type="button" class="mini-btn focus-exit" data-action="toggle-focus" aria-label="Keluar mode fokus" title="Keluar fokus">
-              <span aria-hidden="true">✕</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
           </div>
         </div>
@@ -173,80 +174,69 @@
             <p><strong>Tahan strip kecil di atas/bawah</strong> untuk ubah durasi</p>
             <p><strong>Ketuk area kosong</strong> untuk tambah kegiatan</p>
           </div>
-          <button type="button" class="gesture-hint-close" data-action="dismiss-gesture-hint" aria-label="Tutup petunjuk">✕</button>
+          <button type="button" class="gesture-hint-close" data-action="dismiss-gesture-hint" aria-label="Tutup petunjuk"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </section>
 
       <!-- ============ PROFILES VIEW ============ -->
       <section id="profilesView" class="view" hidden aria-labelledby="profilesHeading">
         <div class="page-head">
-          <div>
-            <h2 id="profilesHeading">Profil keluarga</h2>
-            <p class="page-sub">Setiap anggota punya warna sendiri. Semua kegiatan tetap berada di satu garis waktu yang sama.</p>
-          </div>
+          <h2 id="profilesHeading">Profil keluarga</h2>
           <button type="button" class="btn btn-primary" data-action="new-profile">+ Tambah profil</button>
         </div>
 
         <div id="profileList" class="profile-list"></div>
-        <p class="hint">Menyembunyikan profil hanya menyembunyikan kegiatannya dari kalender. Data tetap tersimpan.</p>
+        <p class="hint">Menyembunyikan profil hanya menyaring kalender; data tidak dihapus.</p>
       </section>
 
       <!-- ============ SETTINGS VIEW ============ -->
       <section id="settingsView" class="view" hidden aria-labelledby="settingsHeading">
         <div class="page-head">
-          <div>
-            <h2 id="settingsHeading">Pengaturan</h2>
-            <p class="page-sub">Tema, jadwal shalat, hari penting, cadangan data, dan sinkron opsional.</p>
-          </div>
+          <h2 id="settingsHeading">Pengaturan</h2>
         </div>
 
         <div class="card">
           <h3 class="card-title">Tema</h3>
-          <p class="card-sub">Pilih suasana warna yang paling nyaman untuk keluarga.</p>
           <div id="themeGrid" class="theme-grid" role="radiogroup" aria-label="Tema aplikasi"></div>
         </div>
 
         <div class="card">
           <h3 class="card-title">Jadwal shalat</h3>
-          <p class="card-sub">Garis penanda waktu shalat di tampilan Hari dan Minggu. Dihitung offline dari lokasi yang dipilih.</p>
+          <p class="card-sub">Garis penanda di Hari dan Minggu, dihitung offline dari lokasi.</p>
           <div id="prayerSettings" class="prayer-settings"></div>
         </div>
 
         <div class="card" id="specialDaysCard">
           <div class="card-head-row">
             <h3 class="card-title">Hari penting</h3>
-            <button type="button" class="btn btn-primary btn-sm" data-action="new-special-day" aria-label="Tambah hari penting">+ Tambah</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="new-special-day" aria-label="Tambah hari penting">+ Tambah</button>
           </div>
-          <p class="card-sub">Tandai libur nasional, cuti bersama, hari keagamaan, libur sekolah, atau ulang tahun. Bisa satu hari atau rentang tanggal.</p>
           <div id="specialDaysList" class="special-days-list"></div>
         </div>
 
         <div class="card">
           <h3 class="card-title">Penyimpanan data</h3>
-          <p class="card-warning" role="note">
-            Data tersimpan di browser perangkat ini. Ekspor JSON untuk mencadangkan atau memindahkan data ke perangkat lain.
-          </p>
+          <p class="card-sub">Data tersimpan di browser perangkat ini. Ekspor JSON untuk mencadangkan atau memindahkan data.</p>
           <dl id="storageStats" class="stats"></dl>
           <div class="data-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="exportJson">Ekspor JSON</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="exportJson">Ekspor JSON</button>
             <button type="button" class="btn btn-ghost btn-sm" id="importJson">Impor JSON</button>
           </div>
           <input type="file" id="importFile" accept="application/json,.json" hidden>
           <div id="backupRestoreHost" class="backup-host" hidden></div>
           <p id="dataTransferStatus" class="data-status" role="alert" hidden></p>
-          <p class="field-hint">Ekspor berisi semua profil, kegiatan, hari penting, dan pengaturan. Saat mengimpor, pilih Gabungkan atau Ganti semua data.</p>
         </div>
 
         <div class="card" id="syncCard">
-          <h3 class="card-title">Sinkron antarperangkat <span class="optional-tag">Opsional</span></h3>
-          <p class="card-sub">Buka jadwal yang sama di HP, tablet, atau komputer lain dengan satu Kode Sinkron. Tanpa akun; data sinkron disimpan di Supabase.</p>
+          <h3 class="card-title">Sinkron antarperangkat</h3>
+          <p class="card-sub">Satu Kode Sinkron untuk semua perangkat. Tanpa akun.</p>
           <div id="syncSignedOut" class="sync-panel">
             <div class="sync-start-actions">
               <button type="button" class="btn btn-primary btn-sm" id="syncCreate">Buat kode sinkron</button>
               <button type="button" class="btn btn-ghost btn-sm" id="syncScanStart">Scan QR</button>
             </div>
-            <p class="field-hint">HP pertama membuat kode lalu menampilkan QR dan link untuk dibagikan. Di HP kedua, scan QR dari perangkat ini atau tempel kodenya.</p>
-            <div class="sync-divider" aria-hidden="true">atau gabung dengan kode</div>
+            <p class="field-hint">Buat kode di HP pertama, lalu scan QR atau tempel kodenya di HP kedua.</p>
+            <div class="sync-divider" aria-hidden="true">Gabung dengan kode</div>
             <div class="sync-join-row">
               <input type="text" id="syncCodeInput" class="input sync-code-input"
                 placeholder="K7M2Q-X9PRT" aria-label="Kode sinkron" autocomplete="off"
@@ -261,7 +251,7 @@
               <button type="button" class="btn btn-ghost btn-sm" id="syncCopyCode">Salin</button>
             </div>
             <div class="sync-share-actions">
-              <button type="button" class="btn btn-primary btn-sm" id="syncShowQr">Tampilkan QR</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="syncShowQr">Tampilkan QR</button>
               <button type="button" class="btn btn-ghost btn-sm" id="syncShare">Bagikan link</button>
             </div>
             <p id="syncStatus" class="sync-status" role="status"></p>
@@ -269,18 +259,18 @@
               <button type="button" class="btn btn-ghost btn-sm" id="syncNow">Sinkronkan sekarang</button>
               <button type="button" class="btn btn-danger-ghost btn-sm" id="syncDisconnect">Putuskan</button>
             </div>
-            <p class="field-hint">Kode ini adalah kunci data keluarga; jangan dibagikan ke orang lain. Perangkat lain cukup scan QR, buka link undangan, atau masukkan kode yang sama.</p>
+            <p class="field-hint">Siapa pun yang punya kode ini bisa membuka data keluarga.</p>
           </div>
           <p id="syncMessage" class="data-status" role="alert" hidden></p>
         </div>
 
         <div class="card" id="pwaCard" data-standalone="false" data-installable="false"
           data-installed="false" data-update="false" data-offline="pending">
-          <h3 class="card-title">Pasang aplikasi <span class="optional-tag">PWA</span></h3>
-          <p class="card-sub">Buka Time Boxing for Kids seperti aplikasi biasa dari layar utama, tetap jalan saat offline, dan data tetap tersimpan di perangkat ini.</p>
+          <h3 class="card-title">Pasang aplikasi</h3>
+          <p class="card-sub">Pasang di layar utama agar bisa dibuka seperti aplikasi dan tetap jalan offline.</p>
           <p id="pwaStatus" class="pwa-status" role="status">Memeriksa ketersediaan pemasangan dan mode offline…</p>
           <div id="pwaActions" class="pwa-actions" hidden>
-            <button type="button" class="btn btn-primary btn-sm" id="pwaInstall" hidden>Pasang aplikasi</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pwaInstall" hidden>Pasang aplikasi</button>
             <button type="button" class="btn btn-ghost btn-sm" id="pwaReload" hidden>Muat ulang</button>
           </div>
           <p id="pwaHint" class="field-hint" hidden></p>
@@ -289,7 +279,7 @@
         <div class="card">
           <h3 class="card-title">Tentang</h3>
           <p class="card-sub">
-            Time Boxing for Kids versi 0.9.2. Aplikasi statis dengan penyimpanan lokal yang bisa dipasang sebagai PWA dan dipakai offline; sinkron antarperangkat opsional lewat Kode Sinkron (QR, link, atau kode manual) dengan pembaruan real-time.
+            Time Boxing for Kids versi 0.9.3. Aplikasi statis yang bisa dipasang sebagai PWA dan dipakai offline.
           </p>
         </div>
       </section>
@@ -299,7 +289,6 @@
       <span id="saveStatus" class="save-status" data-state="saved" role="status" aria-live="polite">
         <span class="save-dot" aria-hidden="true"></span><span id="saveStatusText">Tersimpan di perangkat</span>
       </span>
-      <span class="footer-note">Data tersimpan di browser perangkat ini. Sinkron bersifat opsional.</span>
     </footer>
   </div>
 
@@ -395,7 +384,7 @@
           <input class="input" id="specialEndDate" type="date" name="endDate">
         </label>
       </div>
-      <p class="field-hint">Kosongkan tanggal selesai jika hanya satu hari. Untuk libur sekolah, Ramadan, atau rentang lain, isi tanggal selesai.</p>
+      <p class="field-hint">Kosongkan tanggal selesai jika hanya satu hari.</p>
 
       <label class="field">
         <span class="field-label">Catatan (opsional)</span>
@@ -431,7 +420,7 @@
       <h2 id="importDialogTitle" class="dialog-title">Impor data JSON</h2>
       <p id="importSummary" class="dialog-text"></p>
       <p id="importWarning" class="form-warning" role="note" hidden></p>
-      <p class="field-hint">Gabungkan menambahkan data baru dan memperbarui yang lebih baru tanpa mengubah pengaturan perangkat ini. Ganti semua memulihkan isi file persis seperti cadangan; data lama dicadangkan otomatis.</p>
+      <p class="field-hint">Gabungkan mempertahankan pengaturan perangkat ini. Ganti semua memulihkan isi file; data lama dicadangkan otomatis.</p>
       <div class="dialog-actions dialog-actions-wrap">
         <button type="button" class="btn btn-ghost" id="importCancel">Batal</button>
         <button type="button" class="btn btn-primary" id="importMerge">Gabungkan</button>
@@ -472,7 +461,7 @@
         <button type="button" class="btn btn-ghost" id="syncShareCopy">Salin link</button>
       </div>
       <p id="syncShareMessage" class="data-status" role="status" hidden></p>
-      <p class="field-hint">Bagikan hanya kepada keluarga atau orang yang dipercaya; siapa pun yang punya kode bisa melihat dan mengubah jadwal sinkron.</p>
+      <p class="field-hint">Siapa pun yang punya kode bisa melihat dan mengubah jadwal sinkron.</p>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="syncShareClose">Tutup</button>
       </div>

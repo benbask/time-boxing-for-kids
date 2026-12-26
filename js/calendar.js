@@ -18,6 +18,7 @@ import {
 } from './periods.js';
 import {
   specialCategory,
+  specialCategoryIcon,
   specialDaysOn,
   specialDaysSorted,
   specialRangeLabel,
@@ -35,6 +36,7 @@ import {
   formatDurationLabel,
   formatLongDate,
   hexToRgba,
+  icon,
   nowMinutes,
   pad2,
   relativeDayLabel,
@@ -147,7 +149,7 @@ function renderBlock(block) {
   ].filter(Boolean).join(';');
 
   const note = block.note
-    ? `<span class="event-note-icon" title="${escapeHtml(block.note)}" aria-hidden="true">📝</span>`
+    ? `<span class="event-note-icon" title="${escapeHtml(block.note)}" aria-hidden="true">${icon('note')}</span>`
     : '';
 
   const conflictText = block.conflicts
@@ -175,12 +177,12 @@ function renderBlock(block) {
       <button type="button" class="event-resize event-resize-start" data-resize="start" tabindex="-1" aria-label="Majukan mulai"></button>
       <button type="button" class="event-resize event-resize-end" data-resize="end" tabindex="-1" aria-label="Perpanjang selesai"></button>
       <button type="button" class="event-edit" data-edit-event="${escapeHtml(block.id)}"
-        aria-label="Ubah kegiatan ${escapeHtml(block.title)}" title="Ubah kegiatan">✏️</button>
+        aria-label="Ubah kegiatan ${escapeHtml(block.title)}" title="Ubah kegiatan">${icon('pencil')}</button>
       ${note}
       <div class="event-time"><span class="event-time-text">${escapeHtml(block.timeLabel)}</span><span class="event-duration event-duration-inline" aria-hidden="true">${duration}</span></div>
       <div class="event-title">${escapeHtml(block.title)}</div>
       <span class="event-duration event-duration-chip" aria-hidden="true">${duration}</span>
-      ${hasConflict ? `<span class="event-conflict-mark" aria-hidden="true" title="${escapeHtml(conflictLabel)}">⚠</span>` : ''}
+      ${hasConflict ? `<span class="event-conflict-mark" aria-hidden="true" title="${escapeHtml(conflictLabel)}">${icon('alert')}</span>` : ''}
       ${renderParticipants(block.participants)}
     </article>`;
 }
@@ -217,15 +219,15 @@ function noticeKey(data, kind) {
   return `${data.settings.selectedDate}:${kind}`;
 }
 
-function noticeMarkup(data, kind, icon, html) {
+function noticeMarkup(data, kind, iconName, html) {
   const key = noticeKey(data, kind);
   if (dismissedNoticeKeys.has(key)) return '';
   return `
     <p class="notice" data-notice-key="${escapeHtml(key)}">
-      <span class="notice-icon" aria-hidden="true">${icon}</span>
+      <span class="notice-icon" aria-hidden="true">${icon(iconName)}</span>
       <span class="notice-body">${html}</span>
       <button type="button" class="notice-close" data-action="dismiss-notice"
-        data-notice-key="${escapeHtml(key)}" aria-label="Tutup pemberitahuan">✕</button>
+        data-notice-key="${escapeHtml(key)}" aria-label="Tutup pemberitahuan">${icon('close')}</button>
     </p>`;
 }
 
@@ -234,11 +236,11 @@ function dayNotices(data, layout) {
   const visibleProfiles = data.profiles.filter((profile) => profile.visible);
 
   if (data.profiles.length > 0 && visibleProfiles.length === 0) {
-    messages.push(['profiles-hidden', '👀', '<strong>Semua profil sedang disembunyikan.</strong> Kegiatan tetap tersimpan. Tampilkan profil dengan mengetuk namanya di atas.']);
+    messages.push(['profiles-hidden', 'eyeOff', '<strong>Semua profil sedang disembunyikan.</strong> Kegiatan tetap tersimpan. Tampilkan profil dengan mengetuk namanya di atas.']);
   } else if (layout.totalCount === 0) {
-    messages.push(['empty', '✏️', '<strong>Belum ada kegiatan pada tanggal ini.</strong> Ketuk area kosong di timeline untuk membuat kegiatan 30 menit.']);
+    messages.push(['empty', 'plus', '<strong>Belum ada kegiatan pada tanggal ini.</strong> Ketuk area kosong di timeline untuk membuat kegiatan 30 menit.']);
   } else if (layout.hiddenCount > 0) {
-    messages.push(['hidden-events', '🙈', `<strong>${layout.hiddenCount} kegiatan disembunyikan</strong> karena profil pesertanya tidak ditampilkan.`]);
+    messages.push(['hidden-events', 'eyeOff', `<strong>${layout.hiddenCount} kegiatan disembunyikan</strong> karena profil pesertanya tidak ditampilkan.`]);
   }
 
   return messages.map(([kind, icon, html]) => noticeMarkup(data, kind, icon, html)).join('');
@@ -259,12 +261,12 @@ function conflictNotice(data, layout) {
   return `
     <div class="notice notice-warning notice-collapsible" data-conflict-notice data-notice-key="${escapeHtml(key)}">
       <button type="button" class="notice-summary" data-action="toggle-conflict-notice" aria-expanded="false">
-        <span class="notice-icon" aria-hidden="true">⚠️</span>
-        <span class="notice-text"><strong>${layout.conflictCount} jadwal bentrok</strong>${people.length ? ` · ${escapeHtml(people.join(', '))}` : ''}</span>
-        <span class="notice-chevron" aria-hidden="true">›</span>
+        <span class="notice-icon" aria-hidden="true">${icon('alert')}</span>
+        <span class="notice-text"><strong>${layout.conflictCount} jadwal bentrok</strong>${people.length ? `, ${escapeHtml(people.join(', '))}` : ''}</span>
+        <span class="notice-chevron" aria-hidden="true">${icon('chevronRight')}</span>
       </button>
       <button type="button" class="notice-close" data-action="dismiss-notice"
-        data-notice-key="${escapeHtml(key)}" aria-label="Tutup pemberitahuan">✕</button>
+        data-notice-key="${escapeHtml(key)}" aria-label="Tutup pemberitahuan">${icon('close')}</button>
       <div class="notice-detail" hidden>
         <p>Blok bergaris putus-putus perlu dicek. Data tidak dihapus dan tidak diblokir.</p>
         <ul>${details}</ul>
@@ -326,7 +328,7 @@ function specialBannerMarkup(data, dateKey) {
           data-special-id="${escapeHtml(entry.id)}"
           aria-label="Ubah hari penting: ${escapeHtml(entry.title)} (${escapeHtml(category.label)}, ${escapeHtml(specialRangeLabel(entry))})">
           <span class="special-chip-tape">
-            <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
+            <span class="special-chip-icon" aria-hidden="true">${specialCategoryIcon(entry.category)}</span>
             <span class="special-chip-title">${escapeHtml(entry.title)}</span>
             <span class="special-chip-range">${escapeHtml(specialRangeLabel(entry))}</span>
           </span>
@@ -361,11 +363,10 @@ function dayViewMarkup(data, layout) {
         </div>
         <div class="timeline-legend">
           <div class="legend-items">
-            ${layout.conflictCount > 0 ? '<span class="legend-item legend-conflict"><span aria-hidden="true">⚠</span> <span class="legend-long">Peserta bentrok</span><span class="legend-short">Bentrok</span></span>' : ''}
-            <span class="legend-item legend-hint">Ketuk area kosong untuk menambah · geser untuk pindah hari · tahan blok untuk memindah · cubit untuk zoom</span>
+            ${layout.conflictCount > 0 ? `<span class="legend-item legend-conflict">${icon('alert')}<span class="legend-long">Peserta bentrok</span><span class="legend-short">Bentrok</span></span>` : ''}
+            <span class="legend-item legend-hint">Ketuk area kosong untuk menambah kegiatan</span>
           </div>
           <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button>
-          <span>${layout.visibleCount} kegiatan</span>
         </div>
       </div>
       <button type="button" class="now-jump" data-action="jump-now" hidden aria-label="Ke sekarang">
@@ -376,7 +377,7 @@ function dayViewMarkup(data, layout) {
         <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="15" aria-label="Durasi 15 menit">15 mnt</button>
         <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="30" aria-label="Durasi 30 menit">30 mnt</button>
         <button type="button" class="duration-pill-btn" data-action="quick-duration" data-minutes="60" aria-label="Durasi 60 menit">60 mnt</button>
-        <button type="button" class="duration-pill-close" data-action="dismiss-duration-pill" aria-label="Tutup pilihan durasi">✕</button>
+        <button type="button" class="duration-pill-close" data-action="dismiss-duration-pill" aria-label="Tutup pilihan durasi">${icon('close')}</button>
       </div>
     </div>`;
 }
@@ -408,7 +409,7 @@ function weekEvent(block) {
   return `
     <button type="button" class="${classes}" style="${style}"
       data-action="edit-week-event" data-event-id="${escapeHtml(block.id)}"
-      title="${escapeHtml(`${block.title} · ${block.timeLabel}`)}"
+      title="${escapeHtml(`${block.title}, ${block.timeLabel}`)}"
       aria-label="Ubah kegiatan ${escapeHtml(block.title)}, ${escapeHtml(block.timeLabel)}">
       <span class="week-event-time">${escapeHtml(block.timeLabel)}</span>
       <span class="week-event-title">${escapeHtml(block.title)}</span>
@@ -436,7 +437,7 @@ function weekColumn(day, dateKey) {
         aria-label="Buka ${day.weekdayLong}, ${formatLongDate(day.dateKey)}${escapeHtml(specialAria)}">
         <span class="week-wd">${day.weekdayShort}</span>
         <span class="week-num">${day.dayNumber}</span>
-        ${day.conflictCount ? `<span class="week-conflict" aria-hidden="true">⚠</span>` : ''}
+        ${day.conflictCount ? `<span class="week-conflict" aria-hidden="true">${icon('alert')}</span>` : ''}
       </button>
       <div class="week-col-track" style="height:calc(var(--week-hour-height) * 24)">
         ${day.blocks.map(weekEvent).join('')}
@@ -459,7 +460,7 @@ function weekPrayerMarkersMarkup(data, dateKey) {
       ${PRAYER_ORDER.map((key) => {
     const minutes = times[key];
     const top = ((minutes / 1440) * 100).toFixed(4);
-    const title = `${PRAYER_LABELS[key]} · ${prayerTimeLabel(minutes)}`;
+    const title = `${PRAYER_LABELS[key]}, ${prayerTimeLabel(minutes)}`;
     return `${prayerWindowMarkup(minutes)}
         <div class="prayer-line week-prayer-line" style="top:${top}%">
           <span class="prayer-label week-prayer-label" title="${title}">${PRAYER_LABELS[key]}</span>
@@ -502,10 +503,10 @@ function weekSpecialRibbonsMarkup(data, summary) {
       <button type="button" class="special-chip week-ribbon-chip${narrow ? ' is-narrow' : ''}"
         data-action="edit-special-day" data-special-id="${escapeHtml(entry.id)}"
         style="--ribbon-left:${leftPct}%;--ribbon-width:${widthPct}%;--ribbon-row:${row}"
-        title="${escapeHtml(`${entry.title} · ${specialRangeLabel(entry)}`)}"
+        title="${escapeHtml(`${entry.title}, ${specialRangeLabel(entry)}`)}"
         aria-label="${escapeHtml(label)}">
         <span class="special-chip-tape week-ribbon-tape">
-          <span class="special-chip-icon" aria-hidden="true">${category.icon}</span>
+          <span class="special-chip-icon" aria-hidden="true">${specialCategoryIcon(entry.category)}</span>
           ${narrow ? '' : `<span class="week-ribbon-title">${escapeHtml(entry.title)}</span>`}
         </span>
       </button>`);
@@ -526,9 +527,8 @@ function weekViewMarkup(data) {
       <div class="period-head">
         <div>
           <h3 class="period-title">${escapeHtml(headline.label)}</h3>
-          <p class="period-sub">${summary.totalCount} kegiatan${summary.conflictCount ? ` · ${summary.conflictCount} bentrok` : ''}</p>
+          <p class="period-sub">${summary.totalCount} kegiatan${summary.conflictCount ? `, ${summary.conflictCount} bentrok` : ''}</p>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="go-today">Minggu ini</button>
       </div>
       <div class="week-stage">
         <div class="week-scroll">
@@ -542,7 +542,7 @@ function weekViewMarkup(data) {
         </div>
         ${weekSpecialRibbonsMarkup(data, summary)}
       </div>
-      <p class="period-hint">Geser ke kiri/kanan untuk pindah minggu · tahan blok lalu geser untuk pindah hari · cubit untuk zoom · ketuk blok untuk mengubah. <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button></p>
+      <p class="period-hint">Geser untuk pindah minggu, cubit untuk zoom, ketuk blok untuk mengubah. <button type="button" class="zoom-reset" data-action="reset-zoom" hidden>Zoom 100%</button></p>
     </div>`;
 }
 
@@ -560,10 +560,10 @@ function monthDay(day) {
   )).join('');
   const firstSpecial = day.specialDays[0] || null;
   const special = firstSpecial
-    ? `<span class="month-special" aria-hidden="true" title="${escapeHtml(day.specialDays.map((entry) => entry.title).join(', '))}">${specialCategory(firstSpecial.category).icon}</span>`
+    ? `<span class="month-special" aria-hidden="true" title="${escapeHtml(day.specialDays.map((entry) => entry.title).join(', '))}">${specialCategoryIcon(firstSpecial.category)}</span>`
     : '';
   const conflict = day.conflictCount
-    ? '<span class="month-conflict" aria-hidden="true">⚠</span>'
+    ? `<span class="month-conflict" aria-hidden="true">${icon('alert')}</span>`
     : '';
   const specialLabel = day.specialDays.length
     ? `, hari penting: ${day.specialDays.map((entry) => `${entry.title} (${specialCategory(entry.category).label})`).join(', ')}`
@@ -590,9 +590,8 @@ function monthViewMarkup(data) {
       <div class="period-head">
         <div>
           <h3 class="period-title">${escapeHtml(headline.label)}</h3>
-          <p class="period-sub">${summary.totalCount} kegiatan${summary.conflictCount ? ` · ${summary.conflictCount} bentrok` : ''}</p>
+          <p class="period-sub">${summary.totalCount} kegiatan${summary.conflictCount ? `, ${summary.conflictCount} bentrok` : ''}</p>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="go-today">Hari ini</button>
       </div>
       <div class="month-grid" role="grid" aria-label="Kalender ${escapeHtml(headline.label)}">
         <div class="month-weekdays" role="row">

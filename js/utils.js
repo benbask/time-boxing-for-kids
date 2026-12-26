@@ -157,3 +157,31 @@ export function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
+
+/* ------------------------------------------------------------------ icons --- */
+
+const ICON_PATHS = {
+  pencil: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 6.5l3 3"/>',
+  trash: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2l.9-12.5"/><path d="M10 11v5M14 11v5"/>',
+  note: '<path d="M5.5 4h13v10.5L14 19H5.5z"/><path d="M14 19v-4.5h4.5"/><path d="M8.5 8.5h7M8.5 11.5h4"/>',
+  alert: '<path d="M12 4.2l9 15.3H3z"/><path d="M12 10v4.3"/><path d="M12 17.1h.01"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chevronRight: '<path d="M9.5 5.5l6.5 6.5-6.5 6.5"/>',
+  eyeOff: '<path d="M3.5 3.5l17 17"/><path d="M10.4 5.4A10.8 10.8 0 0 1 12 5.2c5.2 0 8.8 4.8 9.6 6.8a12.4 12.4 0 0 1-2.7 3.9M6.6 7.2A12.2 12.2 0 0 0 2.4 12c.8 2 4.4 6.8 9.6 6.8 1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  pin: '<path d="M12 21s6.3-5.6 6.3-10.8a6.3 6.3 0 0 0-12.6 0C5.7 15.4 12 21 12 21z"/><circle cx="12" cy="10.2" r="2.3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  flag: '<path d="M6 21V4"/><path d="M6 5h11l-2.2 3.6L17 12H6"/>',
+  briefcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/>',
+  mosque: '<path d="M4.5 20v-6.5l7.5-5.5 7.5 5.5V20"/><path d="M3.5 20h17"/><path d="M10 20v-3.5a2 2 0 0 1 4 0V20"/><path d="M12 2.8v2.4"/>',
+  school: '<path d="M3 9.6L12 5l9 4.6-9 4.6z"/><path d="M7 11.8v4.1c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4.1"/><path d="M21 9.6v5.2"/>',
+  cake: '<path d="M4.5 20h15"/><path d="M5.5 20v-6.2a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V20"/><path d="M8.5 11.8V9M12 11.8V9M15.5 11.8V9"/><path d="M8.5 6.8c0-1 .9-1.3.9-2.6M12 6.8c0-1 .9-1.3.9-2.6M15.5 6.8c0-1 .9-1.3.9-2.6"/>',
+  star: '<path d="M12 4.3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.6l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/>',
+};
+
+/** Inline stroke icon; color follows currentColor. */
+export function icon(name, className = '') {
+  const body = ICON_PATHS[name] || '';
+  const classes = className ? `icon ${className}` : 'icon';
+  return `<svg class="${classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" data-icon="${name}">${body}</svg>`;
+}

@@ -9,6 +9,7 @@ import { confirmAction, showToast, showUndoToast } from './ui.js';
 import {
   diffInDays,
   escapeHtml,
+  icon,
   isDateKey,
   parseDateKey,
   todayKey,
@@ -16,18 +17,23 @@ import {
 } from './utils.js';
 
 export const SPECIAL_CATEGORIES = {
-  national: { label: 'Libur nasional', icon: '🎉' },
-  collective: { label: 'Cuti bersama', icon: '🧳' },
-  religious: { label: 'Hari keagamaan', icon: '🕌' },
-  school: { label: 'Libur sekolah', icon: '🎒' },
-  birthday: { label: 'Ulang tahun', icon: '🎂' },
-  other: { label: 'Lainnya', icon: '⭐' },
+  national: { label: 'Libur nasional', icon: 'flag' },
+  collective: { label: 'Cuti bersama', icon: 'briefcase' },
+  religious: { label: 'Hari keagamaan', icon: 'mosque' },
+  school: { label: 'Libur sekolah', icon: 'school' },
+  birthday: { label: 'Ulang tahun', icon: 'cake' },
+  other: { label: 'Lainnya', icon: 'star' },
 };
 
 export const MAX_SPECIAL_RANGE_DAYS = 366;
 
 export function specialCategory(value) {
   return SPECIAL_CATEGORIES[value] || SPECIAL_CATEGORIES.other;
+}
+
+/** SVG icon for a special-day category key. */
+export function specialCategoryIcon(value) {
+  return icon(specialCategory(value).icon);
 }
 
 export function specialDayCovers(entry, dateKey) {
@@ -82,7 +88,7 @@ function specialItemMarkup(entry) {
   const days = specialDayDuration(entry);
   const meta = [category.label, specialRangeLabel(entry), days > 1 ? `${days} hari` : '']
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const note = entry.note
     ? `<span class="special-item-note">${escapeHtml(entry.note)}</span>`
     : '';
@@ -91,7 +97,7 @@ function specialItemMarkup(entry) {
       <button type="button" class="special-item-main" data-action="edit-special-day"
         data-special-id="${escapeHtml(entry.id)}"
         aria-label="Ubah hari penting ${escapeHtml(entry.title)}, ${escapeHtml(meta)}">
-        <span class="special-icon" aria-hidden="true">${category.icon}</span>
+        <span class="special-icon" aria-hidden="true">${icon(category.icon)}</span>
         <span class="special-item-text">
           <span class="special-item-title">${escapeHtml(entry.title)}</span>
           <span class="special-item-meta">${escapeHtml(meta)}</span>
@@ -100,7 +106,7 @@ function specialItemMarkup(entry) {
       </button>
       <button type="button" class="special-item-delete" data-action="delete-special-day"
         data-special-id="${escapeHtml(entry.id)}"
-        aria-label="Hapus hari penting ${escapeHtml(entry.title)}" title="Hapus">🗑️</button>
+        aria-label="Hapus hari penting ${escapeHtml(entry.title)}" title="Hapus">${icon('trash')}</button>
     </li>`;
 }
 
@@ -109,9 +115,7 @@ export function renderSpecialDays(data) {
   if (!list) return;
   const days = specialDaysSorted(data);
   if (!days.length) {
-    list.innerHTML = `
-      <p class="special-empty">Belum ada hari penting. Tandai libur nasional, hari keagamaan,
-      libur sekolah, atau ulang tahun keluarga agar terlihat di kalender.</p>`;
+    list.innerHTML = '<p class="special-empty">Belum ada hari penting.</p>';
     return;
   }
   list.innerHTML = `<ul class="special-list">${days.map(specialItemMarkup).join('')}</ul>`;
@@ -135,7 +139,7 @@ function renderCategoryPicker(selected) {
   els.categoryPicker.innerHTML = Object.entries(SPECIAL_CATEGORIES).map(([key, meta]) => `
     <button type="button" class="category-option" data-category="${key}"
       aria-pressed="${key === selectedCategory}">
-      <span class="category-icon" aria-hidden="true">${meta.icon}</span>
+      <span class="category-icon" aria-hidden="true">${icon(meta.icon)}</span>
       <span>${escapeHtml(meta.label)}</span>
     </button>`).join('');
 }

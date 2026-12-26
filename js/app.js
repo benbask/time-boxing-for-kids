@@ -54,6 +54,7 @@ import {
   eventStartMinutes,
   formatBytes,
   formatLongDate,
+  icon,
   minutesToTime,
   todayKey,
   uid,
@@ -147,7 +148,7 @@ function renderTodayIcon() {
   const label = `Kembali ke hari ini, ${long}`;
   if (els.todayIconBtn.getAttribute('aria-label') !== label) {
     els.todayIconBtn.setAttribute('aria-label', label);
-    els.todayIconBtn.title = `Hari ini · ${long}`;
+    els.todayIconBtn.title = `Hari ini, ${long}`;
   }
 }
 
@@ -190,7 +191,7 @@ function closeViewMenu(restoreFocus = false) {
 function renderNav(data) {
   const view = data.settings.currentView;
 
-  document.querySelectorAll('.nav-btn').forEach((button) => {
+  document.querySelectorAll('.nav-icon-btn').forEach((button) => {
     const isActive = button.dataset.view === view;
     button.classList.toggle('is-active', isActive);
     if (isActive) button.setAttribute('aria-current', 'page');
@@ -232,7 +233,7 @@ function themeCardMarkup(theme, activeTheme) {
       data-action="set-theme" data-theme-id="${theme.id}">
       <span class="theme-swatches" aria-hidden="true">${swatches}</span>
       <span class="theme-name">${escapeHtml(theme.name)}</span>
-      <span class="theme-check" aria-hidden="true">${isActive ? '✓' : ''}</span>
+      <span class="theme-check" aria-hidden="true">${isActive ? icon('check') : ''}</span>
     </button>`;
 }
 
@@ -314,11 +315,11 @@ function prayerSettingsMarkup(data) {
             placeholder="Cari kota atau kabupaten…" aria-label="Cari kota"
             value="${escapeHtml(cityQuery)}" autocomplete="off">
           <div class="city-actions">
-            <button type="button" class="btn btn-ghost btn-sm city-gps" data-action="use-my-location">📍 Gunakan lokasi saya</button>
+            <button type="button" class="btn btn-ghost btn-sm city-gps" data-action="use-my-location">${icon('pin')}Gunakan lokasi saya</button>
             <span class="city-count">${cityList.length ? `${cityList.length} kab/kota` : 'Muat daftar…'}</span>
           </div>
           <div class="city-results" data-city-results role="listbox" aria-label="Pilih kota"></div>
-          <p class="city-source">Koordinat pusat kabupaten/kota · sumber data wilayah Indonesia (MIT)</p>
+          <p class="city-source">Koordinat pusat kabupaten/kota, sumber data wilayah Indonesia (MIT)</p>
         </div>
       </details>
     </div>
@@ -327,7 +328,7 @@ function prayerSettingsMarkup(data) {
     : '<p class="card-sub">Pilih kota dulu untuk melihat jadwal hari ini.</p>'}
     <button type="button" class="btn btn-ghost btn-sm prayer-toggle"
       data-action="toggle-prayer-markers" aria-pressed="${markersOn}">
-      ${markersOn ? '✓ Garis shalat tampil' : 'Garis shalat disembunyikan'}
+      ${markersOn ? 'Garis shalat tampil' : 'Garis shalat disembunyikan'}
     </button>`;
 }
 

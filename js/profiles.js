@@ -3,7 +3,7 @@
  * Profiles own colour and visibility; they never own calendar columns.
  */
 
-import { escapeHtml, hexToRgba } from './utils.js';
+import { escapeHtml, hexToRgba, icon } from './utils.js';
 
 export const EMOJI_CHOICES = [
   '👨', '👩', '👦', '👧', '🧒', '👶', '👴', '👵',
@@ -60,7 +60,7 @@ function profileRowMarkup(data, profile) {
           <span class="color-dot" aria-hidden="true"></span>
           ${escapeHtml(profile.name)}
         </p>
-        <p class="profile-meta">${count} kegiatan · ${isVisible ? 'ditampilkan' : 'disembunyikan'}</p>
+        <p class="profile-meta">${count} kegiatan</p>
       </div>
 
       <div class="profile-controls">
@@ -70,9 +70,9 @@ function profileRowMarkup(data, profile) {
           <span>${isVisible ? 'Tampil' : 'Sembunyi'}</span>
         </button>
         <button type="button" class="row-btn" data-action="edit-profile" data-profile-id="${escapeHtml(profile.id)}"
-          aria-label="Ubah profil ${escapeHtml(profile.name)}" title="Ubah">✏️</button>
+          aria-label="Ubah profil ${escapeHtml(profile.name)}" title="Ubah">${icon('pencil')}</button>
         <button type="button" class="row-btn" data-action="delete-profile" data-profile-id="${escapeHtml(profile.id)}"
-          aria-label="Hapus profil ${escapeHtml(profile.name)}" title="Hapus">🗑️</button>
+          aria-label="Hapus profil ${escapeHtml(profile.name)}" title="Hapus">${icon('trash')}</button>
       </div>
     </div>`;
 }

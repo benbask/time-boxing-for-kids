@@ -37,6 +37,13 @@ textarea {
 
 button { cursor: pointer; }
 
+.icon {
+  display: block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
 :focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
@@ -132,9 +139,14 @@ summary:focus-visible,
   height: 44px;
   flex: none;
   border-radius: 14px;
-  background: linear-gradient(145deg, var(--accent), var(--primary));
+  background: var(--primary);
+  color: var(--primary-contrast);
   box-shadow: var(--shadow-sm);
-  font-size: 22px;
+}
+
+.brand-mark .icon {
+  width: 24px;
+  height: 24px;
 }
 
 .brand-text {
@@ -148,15 +160,6 @@ summary:focus-visible,
   font-size: 1.06rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.brand-text .brand-sub {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -182,9 +185,9 @@ summary:focus-visible,
   border-radius: 10px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 1.1rem;
   line-height: 1;
 }
+.nav-icon-btn .icon { width: 21px; height: 21px; }
 .nav-icon-btn:hover { background: var(--surface); color: var(--text); }
 
 .nav-icon-btn.is-active {
@@ -246,17 +249,6 @@ summary:focus-visible,
 .save-status[data-state="error"] { color: var(--danger); }
 .save-status[data-state="offline"] .save-dot { background: var(--warning); }
 .save-status[data-state="error"] .save-dot { background: var(--danger); }
-.save-status[data-state="syncing"] .save-dot {
-  animation: save-pulse 0.9s ease-in-out infinite;
-}
-
-@keyframes save-pulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.18); }
-}
-
-.footer-note { min-width: 0; }
-
 .view {
   display: flex;
   flex-direction: column;
@@ -509,8 +501,13 @@ summary:focus-visible,
   background: var(--primary-soft);
 }
 .view-menu-item[aria-selected="true"]::after {
-  content: "✓";
-  font-weight: 800;
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .toolbar-actions {
@@ -533,9 +530,8 @@ summary:focus-visible,
   border-radius: 50%;
   background: var(--surface);
   color: var(--text);
-  font-size: 1rem;
-  line-height: 1;
 }
+.focus-exit .icon { width: 18px; height: 18px; }
 .focus-exit:hover { background: var(--surface-2); }
 
 /* ------------------------------------------------------------ focus bar --- */
@@ -742,13 +738,6 @@ summary:focus-visible,
   letter-spacing: -0.02em;
 }
 
-.page-sub {
-  margin-top: 4px;
-  max-width: 60ch;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
 .hint {
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -772,16 +761,6 @@ summary:focus-visible,
   color: var(--text-muted);
 }
 
-.card-warning {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--primary);
-  border-radius: 10px;
-  background: var(--surface-2);
-  font-size: 0.88rem;
-}
-
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -797,8 +776,6 @@ summary:focus-visible,
 
 .stats dt {
   font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-muted);
 }
 
@@ -855,10 +832,13 @@ summary:focus-visible,
 }
 
 .theme-card .theme-check {
+  display: grid;
+  place-items: center;
   margin-left: auto;
   color: var(--primary);
   font-weight: 700;
 }
+.theme-card .theme-check .icon { width: 18px; height: 18px; }
 
 /* ------------------------------------------------------ prayer settings --- */
 
@@ -879,8 +859,7 @@ summary:focus-visible,
 
 .prayer-city-label {
   font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -949,7 +928,13 @@ summary:focus-visible,
   flex-wrap: wrap;
 }
 
-.city-gps { min-height: 40px; }
+.city-gps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.city-gps .icon { width: 16px; height: 16px; }
 
 .city-count {
   font-size: 0.74rem;
@@ -1021,8 +1006,6 @@ summary:focus-visible,
 
 .prayer-preview dt {
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
@@ -1100,10 +1083,10 @@ summary:focus-visible,
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
+  padding: 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -1133,8 +1116,6 @@ summary:focus-visible,
 
 .switch[aria-pressed="true"] {
   color: var(--primary-strong);
-  border-color: var(--primary);
-  background: var(--surface);
 }
 .switch[aria-pressed="true"] .switch-track { background: var(--primary); }
 .switch[aria-pressed="true"] .switch-track::after { transform: translateX(14px); }
@@ -1144,13 +1125,15 @@ summary:focus-visible,
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--border);
+  padding: 0;
+  border: 0;
   border-radius: 12px;
-  background: var(--surface);
-  font-size: 1rem;
+  background: transparent;
+  color: var(--text-muted);
 }
-.row-btn:hover { background: var(--surface-2); }
-.row-btn[data-action="delete-profile"]:hover { background: var(--danger-soft); border-color: var(--danger); }
+.row-btn .icon { width: 19px; height: 19px; }
+.row-btn:hover { background: var(--surface-2); color: var(--text); }
+.row-btn[data-action="delete-profile"]:hover { background: var(--danger-soft); color: var(--danger); }
 
 .empty-state {
   padding: 28px 18px;
@@ -1425,20 +1408,6 @@ summary:focus-visible,
 .backup-note {
   font-size: 0.82rem;
   color: var(--text-muted);
-}
-
-.optional-tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  color: var(--text-muted);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  vertical-align: middle;
 }
 
 .sync-panel {
@@ -1786,9 +1755,9 @@ a.btn {
   place-items: center;
   border-radius: 12px;
   background: color-mix(in srgb, var(--primary) 12%, var(--surface));
-  font-size: 1.05rem;
-  line-height: 1;
+  color: var(--primary-strong);
 }
+.special-icon .icon { width: 19px; height: 19px; }
 
 .special-item-text {
   display: flex;
@@ -1819,15 +1788,18 @@ a.btn {
 
 .special-item-delete {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 44px;
   min-height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 14px;
   background: transparent;
   color: var(--danger);
-  font-size: 1rem;
   cursor: pointer;
 }
+.special-item-delete .icon { width: 19px; height: 19px; }
 
 .special-item-delete:hover { background: var(--danger-soft); }
 
@@ -1878,9 +1850,10 @@ a.btn {
 
 .category-icon {
   flex: none;
-  font-size: 1.05rem;
-  line-height: 1;
+  display: grid;
+  place-items: center;
 }
+.category-icon .icon { width: 18px; height: 18px; }
 
 .category-option span:last-child {
   min-width: 0;
@@ -1944,13 +1917,8 @@ a.btn {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-@media (max-width: 360px) {
-  .footer-note { display: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .toast.is-showing { animation: none !important; }
-  .save-status[data-state="syncing"] .save-dot { animation: none !important; }
 }
 
 .noscript {
