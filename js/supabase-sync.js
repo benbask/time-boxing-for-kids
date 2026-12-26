@@ -38,7 +38,11 @@ let meta = emptyMeta();
 let syncStatus = { state: 'idle', message: '' };
 let syncing = false;
 let pendingSync = false;
+let pendingManual = false;
+let manualSync = false;
 let applyingRemote = false;
+let localSnapshotJson = null;
+let lastStatusSignature = '';
 let createBusy = false;
 let joinBusy = false;
 let localTimer = null;
@@ -343,6 +347,19 @@ export function sameLocalData(a, b) {
 }
 
 /**
+ * Ringkasan data yang ikut disinkronkan (tanpa preferensi tampilan/tanggal).
+ * Dipakai untuk melewati sinkron saat pengguna hanya berpindah tampilan.
+ */
+function sharedSnapshot(data) {
+  return canonicalJson({
+    profiles: byId(data.profiles),
+    events: byId(data.events),
+    specialDays: byId(data.specialDays),
+    settings: pickSharedSettings(data.settings),
+  });
+}
+
+/**
  * Gabungkan dokumen lokal dan remote. Per entitas, updatedAt terbaru menang;
  * tombstone yang lebih baru menghapus entitas. Pengaturan bersama memakai
  * updatedAt terbaru. Preferensi UI perangkat (tanggal & tampilan) dipertahankan.
@@ -510,6 +527,7 @@ function finishSync(revision, doc) {
   meta.lastSyncedAt = nowIso();
   saveMeta();
   syncRealtime();
+  localSnapshotJson = sharedSnapshot(getData());
 }
 
 function syncRealtime() {
@@ -635,10 +653,17 @@ async function mergeRemoteAndPush(pulled, code) {
   throw new SyncError('Server tidak dapat menyimpan data sinkron.');
 }
 
-async function syncNow() {
+async function syncNow({ manual = false } = {}) {
   if (!isConnected()) return;
   if (syncing) {
     pendingSync = true;
+    if (manual) {
+      // Ketukan "Sinkronkan sekarang" saat sinkron latar berjalan: tampilkan
+      // progres lalu jalankan sinkron manual begitu yang sekarang selesai.
+      pendingManual = true;
+      setStatus('syncing');
+      renderControls();
+    }
     return;
   }
   if (!meta.shadow) return;
@@ -650,9 +675,15 @@ async function syncNow() {
 
   const code = meta.code;
   syncing = true;
+  manualSync = manual;
   pendingSync = false;
-  setStatus('syncing');
-  renderControls();
+  // Hanya sinkron manual yang menampilkan "Menyinkronkan…"; sinkron latar
+  // (poll 30 dtk, fokus, realtime, setelah menyunting) berjalan senyap agar
+  // teks status di footer dan kartu tidak berkedip.
+  if (manual) {
+    setStatus('syncing');
+    renderControls();
+  }
 
   try {
     for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt += 1) {
@@ -675,11 +706,25 @@ async function syncNow() {
     setStatus(offline ? 'offline' : 'error', offline ? '' : (error?.message || 'Gagal sinkron. Coba lagi.'));
   } finally {
     syncing = false;
+    manualSync = false;
+    const runManualNext = pendingSync && pendingManual && isConnected();
+    if (runManualNext) {
+      // Tetap tampilkan "Menyinkronkan…" tanpa sempat kembali ke "tersimpan"
+      // di antara sinkron latar dan sinkron manual yang sedang mengantre.
+      syncStatus = { state: 'syncing', message: '' };
+    } else {
+      pendingManual = false;
+    }
     renderControls();
     renderStatus();
     if (pendingSync && isConnected()) {
       pendingSync = false;
-      scheduleSync(350);
+      if (runManualNext) {
+        pendingManual = false;
+        syncNow({ manual: true }).catch((error) => console.warn('[sync] Sinkron gagal.', error));
+      } else {
+        scheduleSync(350);
+      }
     }
   }
 }
@@ -719,6 +764,8 @@ function dropSync(message = '') {
   meta = emptyMeta();
   pendingChoice = null;
   pendingSync = false;
+  pendingManual = false;
+  localSnapshotJson = null;
   window.clearTimeout(localTimer);
   localTimer = null;
   saveMeta();
@@ -766,6 +813,7 @@ async function handleCreate() {
     };
     saveMeta();
     syncRealtime();
+    localSnapshotJson = sharedSnapshot(getData());
     setMessage('');
     setStatus('ok');
     renderSyncCard();
@@ -842,6 +890,7 @@ async function handleJoinCode(rawInput) {
       } finally {
         applyingRemote = false;
       }
+      localSnapshotJson = sharedSnapshot(getData());
       setMessage('');
       setStatus('ok');
       renderSyncCard();
@@ -858,6 +907,7 @@ async function handleJoinCode(rawInput) {
     };
     saveMeta();
     syncRealtime();
+    localSnapshotJson = sharedSnapshot(getData());
     setMessage('');
     setStatus('idle');
     renderSyncCard();
@@ -911,6 +961,7 @@ async function handleJoinChoice(mode) {
       } finally {
         applyingRemote = false;
       }
+      localSnapshotJson = sharedSnapshot(getData());
       setMessage('');
       setStatus('ok');
       renderSyncCard();
@@ -941,6 +992,7 @@ async function handleJoinChoice(mode) {
     } finally {
       applyingRemote = false;
     }
+    localSnapshotJson = sharedSnapshot(getData());
     setMessage('');
     setStatus('idle');
     renderSyncCard();
@@ -1270,8 +1322,8 @@ function notifySyncStatus() {
 }
 
 function renderStatus() {
-  notifySyncStatus();
-  if (!els.statusLine) return;
+  const connected = isConnected();
+  const online = navigator.onLine !== false;
   let text;
   switch (syncStatus.state) {
     case 'syncing':
@@ -1297,27 +1349,40 @@ function renderStatus() {
           ? `Tersambung · terakhir sinkron ${formatLastSynced(meta.lastSyncedAt)}`
           : 'Tersambung · menunggu sinkron pertama…');
   }
-  els.statusLine.textContent = text;
-  els.statusLine.dataset.state = syncStatus.state;
-  els.statusLine.dataset.realtime = realtimeStatus;
+  // Hanya kabari footer saat ada yang benar-benar berubah, supaya render
+  // berulang (mis. selesai poll tanpa perubahan) tidak menulis ulang teks.
+  const signature = `${connected}|${online}|${syncStatus.state}|${realtimeStatus}|${text}`;
+  if (signature !== lastStatusSignature) {
+    lastStatusSignature = signature;
+    notifySyncStatus();
+  }
+  if (!els.statusLine) return;
+  if (els.statusLine.textContent !== text) els.statusLine.textContent = text;
+  if (els.statusLine.dataset.state !== syncStatus.state) els.statusLine.dataset.state = syncStatus.state;
+  if (els.statusLine.dataset.realtime !== realtimeStatus) els.statusLine.dataset.realtime = realtimeStatus;
+}
+
+function setNodeText(node, text) {
+  if (node && node.textContent !== text) node.textContent = text;
 }
 
 function renderControls() {
   const connected = isConnected();
   const busy = createBusy || joinBusy;
+  const showProgress = (syncing && manualSync) || pendingManual;
   if (els.createBtn) {
     els.createBtn.disabled = busy;
-    els.createBtn.textContent = createBusy ? 'Membuat kode…' : 'Buat kode sinkron';
+    setNodeText(els.createBtn, createBusy ? 'Membuat kode…' : 'Buat kode sinkron');
   }
   if (els.scanBtn) els.scanBtn.disabled = busy;
   if (els.joinBtn) {
     els.joinBtn.disabled = busy;
-    els.joinBtn.textContent = joinBusy ? 'Mencari…' : 'Gabung';
+    setNodeText(els.joinBtn, joinBusy ? 'Mencari…' : 'Gabung');
   }
   if (els.joinInput) els.joinInput.disabled = busy;
   if (els.nowBtn) {
-    els.nowBtn.disabled = syncing || busy;
-    els.nowBtn.textContent = syncing ? 'Menyinkronkan…' : 'Sinkronkan sekarang';
+    els.nowBtn.disabled = showProgress || busy;
+    setNodeText(els.nowBtn, showProgress ? 'Menyinkronkan…' : 'Sinkronkan sekarang');
   }
   if (els.disconnectBtn) els.disconnectBtn.disabled = syncing || busy;
   if (els.showQrBtn) els.showQrBtn.disabled = syncing || busy;
@@ -1339,6 +1404,9 @@ function renderSyncCard() {
 function onLocalStateChange() {
   if (!isConnected() || applyingRemote) return;
   if (!meta.shadow) return;
+  const snapshot = sharedSnapshot(getData());
+  if (snapshot === localSnapshotJson) return; // hanya tampilan/tanggal berpindah
+  localSnapshotJson = snapshot;
   scheduleSync(LOCAL_PUSH_DELAY_MS);
 }
 
@@ -1381,7 +1449,7 @@ function wireEvents() {
 
   els.nowBtn?.addEventListener('click', () => {
     setMessage('');
-    scheduleSync(0);
+    syncNow({ manual: true }).catch((error) => console.warn('[sync] Sinkron gagal.', error));
   });
   els.disconnectBtn?.addEventListener('click', () => {
     handleDisconnect().catch((error) => {
@@ -1497,6 +1565,7 @@ export function initSupabaseSync() {
 
   initialJoin = readInitialJoinParam();
   meta = loadMeta();
+  localSnapshotJson = sharedSnapshot(getData());
   wireEvents();
   subscribe(onLocalStateChange);
   if (isConnected()) {
